@@ -17,6 +17,9 @@
 </script>
 
 <header class="topbar">
+  {#key app.session?.savePulse}
+    {#if app.session && app.session.savePulse > 0}<span class="stroke" aria-hidden="true"></span>{/if}
+  {/key}
   <button
     class="icon"
     title="Toggle sidebar (Ctrl+B)"
@@ -47,6 +50,7 @@
 
 <style>
   .topbar {
+    position: relative;
     height: var(--topbar-h);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
@@ -56,6 +60,33 @@
     border-bottom: 1px solid var(--hairline);
     background: var(--paper);
     flex: none;
+  }
+
+  /* Save: a thin red line drawn along the top bar, like a brush stroke. */
+  .stroke {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 1.5px;
+    width: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    animation: stroke 700ms var(--ease) forwards;
+    pointer-events: none;
+  }
+  @keyframes stroke {
+    0% {
+      transform: scaleX(0);
+      opacity: 1;
+    }
+    55% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
   }
 
   .icon {
@@ -73,22 +104,32 @@
   .crumbs {
     display: flex;
     gap: 8px;
+    font-variant-ligatures: none;
     white-space: nowrap;
     overflow: hidden;
   }
   .crumbs span {
     overflow: hidden;
     text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 3ch;
   }
+  .crumbs .sep {
+    flex-shrink: 0;
+    min-width: auto;
+  }
+  /* Earlier segments give way first; the notebook name keeps its space. */
   .crumbs .current {
     color: var(--ink);
+    flex-shrink: 0;
+    max-width: 70%;
   }
   .sep {
     color: var(--muted);
   }
 
   .palette {
-    width: min(420px, 38vw);
+    width: min(380px, 30vw);
     height: 26px;
     display: flex;
     align-items: center;

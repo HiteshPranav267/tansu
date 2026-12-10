@@ -4,8 +4,14 @@
   import { vaultNotebookCount } from "../tree";
   import { countWords } from "../text";
 
+  const s = $derived(app.session);
   const notebooks = $derived(app.tree ? vaultNotebookCount(app.tree) : 0);
-  const words = $derived(app.notebook ? countWords(app.notebook.source) : null);
+  const words = $derived(
+    s ? s.cells.reduce((n, c) => n + (c.cell.kind === "text" ? countWords(c.cell.source) : 0), 0) : null,
+  );
+  const saveLabel = $derived(
+    s ? { saved: "Saved", edited: "Edited", saving: "Saving…", error: "Not saved" }[s.saveState] : null,
+  );
 </script>
 
 <footer class="statusbar">
@@ -17,13 +23,16 @@
     {:else}
       <span class="cell">No vault</span>
     {/if}
+    {#if saveLabel}
+      <span class="cell" class:warn={s?.saveState === "error"}>{saveLabel}</span>
+    {/if}
   </div>
   <div class="group">
     <span class="cell">Words {words ?? "—"}</span>
-    <span class="cell">Cells —</span>
+    <span class="cell">Cells {s ? s.cells.length : "—"}</span>
     <span class="cell">Kernel —</span>
     <span class="cell due">Cards due —</span>
-    <span class="cell">Ln — Col —</span>
+    <span class="cell">Ln {s?.cursor?.line ?? "—"} Col {s?.cursor?.col ?? "—"}</span>
   </div>
 </footer>
 
@@ -56,10 +65,11 @@
   .group:last-child .cell {
     border-left: 1px solid var(--hairline);
   }
-  .dev {
-    color: var(--warning);
-  }
+  .dev,
   .due {
     color: var(--warning);
+  }
+  .warn {
+    color: var(--error);
   }
 </style>

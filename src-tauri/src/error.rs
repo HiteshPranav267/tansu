@@ -23,6 +23,9 @@ pub enum AppError {
     #[error("path is outside the vault: {0}")]
     OutsideVault(String),
 
+    #[error("changed on disk: {0}")]
+    Conflict(String),
+
     #[error("{0}")]
     Other(String),
 }

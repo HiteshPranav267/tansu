@@ -126,7 +126,7 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 ## Roadmap
 
 - [x] **0** App shell, themes, open a vault
-- [ ] **1** Notebook format, editor, maths, images
+- [x] **1** Notebook format, editor, maths, images
 - [ ] **2** Search, command palette, links and backlinks
 - [ ] **3** Runnable Python and shell cells
 - [ ] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF

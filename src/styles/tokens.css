@@ -48,6 +48,17 @@
   --trace-active: #bc002d;
 
   --shadow-popover: 0 1px 2px rgba(28, 28, 28, 0.08);
+
+  /* Code syntax */
+  --syn-keyword: #3b4a8c;
+  --syn-string: #4f6b3f;
+  --syn-comment: #7a736e;
+  --syn-number: #9a6516;
+  --syn-type: #8a4f7d;
+  --syn-function: #1c1c1c;
+  --syn-operator: #5f5853;
+  --syn-meta: #9a6516;
+  --syn-link: #bc002d;
 }
 
 [data-theme="dark"] {
@@ -86,6 +97,16 @@
   --trace-active: #5cc8ff;
 
   --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+  --syn-keyword: #5cc8ff;
+  --syn-string: #7cffb2;
+  --syn-comment: #7f93a8;
+  --syn-number: #ffb547;
+  --syn-type: #b79cff;
+  --syn-function: #dce7f2;
+  --syn-operator: #9fb2c6;
+  --syn-meta: #ffb547;
+  --syn-link: #5cc8ff;
 }
 
 /* Non-colour tokens, shared by both themes */

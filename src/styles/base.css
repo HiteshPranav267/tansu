@@ -6,6 +6,7 @@
 @import "@fontsource/ibm-plex-sans/600.css";
 @import "@fontsource/shippori-mincho-b1/500.css";
 @import "./tokens.css";
+@import "./prose.css";
 
 *,
 *::before,
@@ -18,6 +19,14 @@ body,
 #app {
   height: 100%;
   margin: 0;
+}
+
+/* Ligatures off everywhere mono is used: `<=`, `!=`, `->` must read literally. */
+code,
+pre,
+kbd,
+.label {
+  font-variant-ligatures: none;
 }
 
 body {

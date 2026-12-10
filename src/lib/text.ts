@@ -11,10 +11,10 @@ export function frontMatterTitle(front: string): string | null {
   return m ? m[1].trim().replace(/^["']|["']$/g, "") : null;
 }
 
-/** Rough word count of prose: skips front matter and fenced code. */
+/** Rough word count of prose: skips front matter, fenced code and maths. */
 export function countWords(source: string): number {
   const { body } = splitFrontMatter(source);
-  const prose = body.replace(/```[\s\S]*?```/g, " ");
+  const prose = body.replace(/```[\s\S]*?```/g, " ").replace(/\$\$[\s\S]*?\$\$/g, " ");
   return prose.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 

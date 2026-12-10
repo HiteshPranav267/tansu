@@ -52,3 +52,16 @@ export function subjectColour(name: string): number {
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return (h % 5) + 1;
 }
+
+/** Every notebook in the vault, flattened. */
+export function allNotebooks(tree: VaultTree): { name: string; path: string }[] {
+  const out: { name: string; path: string }[] = [];
+  const walk = (nodes: TreeNode[]) => {
+    for (const n of nodes) {
+      if (n.kind === "notebook") out.push({ name: n.name, path: n.path });
+      else walk(n.children);
+    }
+  };
+  for (const ws of tree.workspaces) walk(ws.children);
+  return out;
+}

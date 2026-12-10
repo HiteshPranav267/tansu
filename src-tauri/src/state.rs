@@ -15,12 +15,15 @@ pub struct AppState {
 pub struct Inner {
     pub settings: Settings,
     pub settings_path: PathBuf,
+    /// The app-data folder (settings, snapshots, caches).
+    pub data_dir: PathBuf,
     /// The vault currently shown, if any.
     pub vault: Option<PathBuf>,
 }
 
 impl AppState {
-    pub fn new(settings_path: PathBuf) -> Self {
+    pub fn new(data_dir: PathBuf) -> Self {
+        let settings_path = data_dir.join(settings::settings_file_name());
         let settings = settings::load(&settings_path);
 
         // Use the saved vault if it still exists; dev builds fall back to dev-vault/.
@@ -38,6 +41,7 @@ impl AppState {
             inner: Mutex::new(Inner {
                 settings,
                 settings_path,
+                data_dir,
                 vault,
             }),
         }
@@ -50,6 +54,10 @@ impl AppState {
 
     pub fn vault_root(&self) -> AppResult<PathBuf> {
         self.lock().vault.clone().ok_or(AppError::NoVault)
+    }
+
+    pub fn data_dir(&self) -> PathBuf {
+        self.lock().data_dir.clone()
     }
 }
 

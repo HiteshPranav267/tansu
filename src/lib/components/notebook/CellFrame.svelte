@@ -1,0 +1,185 @@
+<script lang="ts">
+  // The frame around every cell: a gutter with the type tag and status dot,
+  // and a small toolbar that appears on hover.
+  import type { Snippet } from "svelte";
+  import { ArrowUp, ArrowDown, Trash2, Shapes } from "@lucide/svelte";
+  import type { NotebookSession } from "../../stores/session.svelte";
+  import { CELL_KINDS } from "../../notebook/kinds";
+
+  let {
+    session,
+    uid,
+    tag,
+    active,
+    allowTypeChange = true,
+    children,
+  }: {
+    session: NotebookSession;
+    uid: string;
+    tag: string;
+    active: boolean;
+    allowTypeChange?: boolean;
+    children: Snippet;
+  } = $props();
+
+  let picking = $state(false);
+</script>
+
+<div class="cell" class:active>
+  <div class="gutter">
+    <span class="tag">{tag}</span>
+    <span class="dot" title="Idle"></span>
+  </div>
+
+  <div class="body">
+    {@render children()}
+  </div>
+
+  <div class="toolbar">
+    <button title="Move up" aria-label="Move cell up" onclick={() => session.move(uid, -1)}>
+      <ArrowUp size={13} strokeWidth={1.5} />
+    </button>
+    <button title="Move down" aria-label="Move cell down" onclick={() => session.move(uid, 1)}>
+      <ArrowDown size={13} strokeWidth={1.5} />
+    </button>
+    {#if allowTypeChange}
+      <button title="Change type" aria-label="Change cell type" onclick={() => (picking = !picking)}>
+        <Shapes size={13} strokeWidth={1.5} />
+      </button>
+    {/if}
+    <button title="Delete cell" aria-label="Delete cell" onclick={() => session.remove(uid)}>
+      <Trash2 size={13} strokeWidth={1.5} />
+    </button>
+
+    {#if picking}
+      <div class="menu" role="menu">
+        {#each CELL_KINDS as k (k.lang)}
+          <button
+            role="menuitem"
+            onclick={() => {
+              session.changeType(uid, k.lang);
+              picking = false;
+            }}
+          >
+            <span class="k-tag">{k.tag}</span>{k.label}
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .cell {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    margin: 0 -56px 0 -56px;
+    padding-right: 56px;
+  }
+
+  .gutter {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 12px 12px 0 0;
+  }
+  .tag {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: var(--label-tracking);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .cell.active .tag {
+    color: var(--accent);
+  }
+  .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--hairline-strong);
+  }
+
+  .body {
+    min-width: 0;
+    border-left: 1px solid transparent;
+    transition: border-color var(--dur-fast) var(--ease);
+  }
+  .cell:hover .body {
+    border-left-color: var(--hairline);
+  }
+  .cell.active .body {
+    border-left-color: var(--accent);
+  }
+
+  .toolbar {
+    position: absolute;
+    top: 4px;
+    right: 60px;
+    display: flex;
+    gap: 1px;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-popover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease);
+    z-index: 3;
+  }
+  .cell:hover .toolbar,
+  .toolbar:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .toolbar > button {
+    width: 24px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+    border-radius: var(--radius);
+  }
+  .toolbar > button:hover {
+    color: var(--ink);
+    background: var(--surface-inset);
+  }
+
+  .menu {
+    position: absolute;
+    top: 28px;
+    right: 0;
+    width: 190px;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-popover);
+    display: flex;
+    flex-direction: column;
+  }
+  .menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 26px;
+    padding: 0 8px;
+    font-size: 13px;
+    text-align: left;
+    border-radius: var(--radius);
+  }
+  .menu button:hover {
+    background: var(--accent-soft);
+  }
+  .k-tag {
+    width: 36px;
+    font-family: var(--font-ui);
+    font-size: 10px;
+    letter-spacing: var(--label-tracking);
+    color: var(--text-muted);
+  }
+</style>

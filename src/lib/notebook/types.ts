@@ -1,0 +1,63 @@
+// Mirrors the Rust types in src-tauri/src/notebook/model.rs (JSON shape).
+
+export interface RawFence {
+  open: string;
+  body: string;
+  close: string;
+}
+
+export type Cell =
+  | { kind: "text"; sep?: string | null; lead?: string | null; source: string; trail?: string | null }
+  | {
+      kind: "code";
+      lang: string;
+      id: string;
+      attrs: [string, string][];
+      source: string;
+      raw?: RawFence | null;
+    };
+
+export interface Document {
+  bom: boolean;
+  crlf: boolean;
+  frontMatter: string | null;
+  cells: Cell[];
+}
+
+export interface FrontInfo {
+  title: string | null;
+  tags: string[];
+  workspace: string | null;
+  due: string | null;
+}
+
+export interface NotebookMeta {
+  id?: string;
+  title?: string;
+  created?: string;
+  modified?: string;
+  tags?: string[];
+  revision?: number;
+}
+
+export interface OpenedNotebook {
+  path: string;
+  format: "tansu" | "markdown";
+  doc: Document;
+  front: FrontInfo;
+  meta: NotebookMeta | null;
+  hash: string;
+}
+
+export interface Saved {
+  hash: string;
+  meta: NotebookMeta | null;
+  front: FrontInfo;
+  written: boolean;
+}
+
+export interface SnapshotInfo {
+  id: string;
+  at: string;
+  bytes: number;
+}
