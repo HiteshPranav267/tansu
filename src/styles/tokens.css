@@ -1,0 +1,111 @@
+/*
+ * Theme tokens. Every colour in the app comes from here; components never
+ * hard-code colours. Two themes:
+ *   light  "Washi"     (default): paper, ink and a little red
+ *   dark   "Blueprint" (night):   navy drawing sheet with cyan lines
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --paper: #faf8f3;          /* app background */
+  --surface: #ffffff;        /* panels, cards, sheets */
+  --surface-inset: #f4f0e9;  /* code cells, inputs */
+  --hairline: #e5ded6;       /* 1px borders */
+  --hairline-strong: #d6cdc2;
+  --grid: #efeae2;           /* 24px editor grid */
+  --grid-major: #e8e1d6;     /* every 5th line */
+
+  /* Ink */
+  --ink: #1c1c1c;
+  --muted: #8c8580;          /* decorative only: icons, rules (3.4:1, not for small text) */
+  --text-muted: #6b645f;     /* small secondary text, meets WCAG AA (5.6:1 on paper) */
+
+  /* Accent: red ink, used sparingly */
+  --accent: #bc002d;
+  --accent-ink: #ffffff;     /* text on an accent fill */
+  --accent-soft: #fbe9ec;    /* selection, soft highlights (sakura pale) */
+  --sakura: #f4c7d0;
+  --sakura-pale: #fbe9ec;
+  --focus-ring: #bc002d;
+
+  /* Status (always paired with an icon or label, never colour alone) */
+  --success: #3e7d5a;
+  --warning: #b7791f;
+  --error: #bc002d;
+
+  /* Subject "wire" colours */
+  --subject-1: #bc002d;      /* red */
+  --subject-2: #3b4a8c;      /* indigo */
+  --subject-3: #5b7a4a;      /* moss */
+  --subject-4: #b7791f;      /* ochre */
+  --subject-5: #8a4f7d;      /* plum */
+
+  /* Tree traces */
+  --trace: #d6cdc2;
+  --trace-active: #bc002d;
+
+  --shadow-popover: 0 1px 2px rgba(28, 28, 28, 0.08);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #0b1622;
+  --surface: #0e1b29;
+  --surface-inset: #091320;
+  --hairline: #1c3149;
+  --hairline-strong: #284563;
+  --grid: #12233a;
+  --grid-major: #16304d;
+
+  --ink: #dce7f2;
+  --muted: #7f93a8;
+  --text-muted: #8ea2b6;
+
+  --accent: #5cc8ff;
+  --accent-ink: #0b1622;
+  --accent-soft: #12324a;
+  --sakura: #f4c7d0;
+  --sakura-pale: #3a2a35;
+  --focus-ring: #5cc8ff;
+
+  --success: #7cffb2;
+  --warning: #ffb547;
+  --error: #ff6b6b;
+
+  --subject-1: #5cc8ff;
+  --subject-2: #b79cff;
+  --subject-3: #7cffb2;
+  --subject-4: #ffb547;
+  --subject-5: #ff6b6b;
+
+  --trace: #284563;
+  --trace-active: #5cc8ff;
+
+  --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Non-colour tokens, shared by both themes */
+:root {
+  --font-ui: "JetBrains Mono", ui-monospace, monospace;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, monospace;
+  --font-jp: "Shippori Mincho B1", serif;
+
+  --label-size: 11px;
+  --label-tracking: 0.08em;
+
+  --radius: 2px;
+  --rail-w: 48px;
+  --sidebar-w: 260px;
+  --topbar-h: 40px;
+  --statusbar-h: 26px;
+  --grid-step: 24px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+}

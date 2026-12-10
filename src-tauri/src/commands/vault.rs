@@ -1,0 +1,52 @@
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::DialogExt;
+
+use crate::error::{AppError, AppResult};
+use crate::state::AppState;
+use crate::vault::{scan_vault, VaultTree};
+
+/// The tree of the vault that is open right now.
+#[tauri::command]
+pub fn get_vault_tree(state: State<'_, AppState>) -> AppResult<VaultTree> {
+    let root = state.vault_root()?;
+    scan_vault(&root)
+}
+
+/// Show the OS folder picker and open the chosen folder as the vault.
+/// Returns `None` if the user cancels.
+///
+/// This is `async` so it runs off the main thread; the blocking dialog would
+/// otherwise freeze the window.
+#[tauri::command]
+pub async fn pick_vault(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<VaultTree>> {
+    let Some(picked) = app
+        .dialog()
+        .file()
+        .set_title("Open vault")
+        .blocking_pick_folder()
+    else {
+        return Ok(None);
+    };
+    let root = picked
+        .into_path()
+        .map_err(|e| AppError::Other(e.to_string()))?;
+
+    let tree = scan_vault(&root)?;
+    let mut inner = state.lock();
+    inner.vault = Some(root.clone());
+    inner.settings.vault_path = Some(root.display().to_string());
+    inner.save_settings()?;
+    Ok(Some(tree))
+}
+
+/// Close the vault for this session and forget it in settings.
+#[tauri::command]
+pub fn close_vault(state: State<'_, AppState>) -> AppResult<()> {
+    let mut inner = state.lock();
+    inner.vault = None;
+    inner.settings.vault_path = None;
+    inner.save_settings()
+}

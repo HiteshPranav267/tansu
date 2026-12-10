@@ -1,0 +1,42 @@
+$date Sat Dec 2 22:04:51 2026 $end
+$version Icarus Verilog $end
+$timescale 1ns $end
+$scope module tb_counter $end
+$var reg 1 ! clk $end
+$var reg 1 " rst $end
+$var wire 4 # q [3:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+0!
+1"
+bx #
+$end
+#5
+1!
+b0 #
+#10
+0!
+#12
+0"
+#15
+1!
+b1 #
+#20
+0!
+#25
+1!
+b10 #
+#30
+0!
+#35
+1!
+b11 #
+#40
+0!
+#45
+1!
+b100 #
+#50
+0!

@@ -1,0 +1,109 @@
+<script lang="ts">
+  import { FolderOpen, X } from "@lucide/svelte";
+  import { app } from "../stores/app.svelte";
+  import logo from "../../../brand/logo-mincho.svg";
+</script>
+
+<section>
+  <h3 class="label">Theme</h3>
+  <div class="seg" role="radiogroup" aria-label="Theme">
+    <button
+      role="radio"
+      aria-checked={app.theme === "light"}
+      class:active={app.theme === "light"}
+      onclick={() => app.setTheme("light")}>Washi</button
+    >
+    <button
+      role="radio"
+      aria-checked={app.theme === "dark"}
+      class:active={app.theme === "dark"}
+      onclick={() => app.setTheme("dark")}>Blueprint</button
+    >
+  </div>
+</section>
+
+<section>
+  <h3 class="label">Vault</h3>
+  {#if app.info?.vaultPath}
+    <p class="path" title={app.info.vaultPath}>{app.info.vaultPath}</p>
+  {:else}
+    <p class="path muted">None open</p>
+  {/if}
+  <div class="actions">
+    <button class="btn" onclick={() => app.openVault()}>
+      <FolderOpen size={14} strokeWidth={1.5} /> Open…
+    </button>
+    {#if app.tree}
+      <button class="btn" onclick={() => app.closeVault()}>
+        <X size={14} strokeWidth={1.5} /> Close
+      </button>
+    {/if}
+  </div>
+</section>
+
+<section class="about">
+  <h3 class="label">About</h3>
+  <img src={logo} alt="Tansu, engineering notebook" />
+  <p class="muted">
+    Version {app.info?.version ?? "?"}{#if app.info?.isDev}&nbsp;· dev build{/if}
+  </p>
+</section>
+
+<style>
+  section {
+    padding: 6px 4px 16px;
+  }
+  section + section {
+    border-top: 1px solid var(--hairline);
+    padding-top: 14px;
+  }
+  h3 {
+    margin: 0 0 10px;
+  }
+
+  .seg {
+    display: flex;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+  }
+  .seg button {
+    flex: 1;
+    height: 28px;
+    font-family: var(--font-ui);
+    font-size: var(--label-size);
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .seg button + button {
+    border-left: 1px solid var(--hairline);
+  }
+  .seg button.active {
+    color: var(--accent);
+    background: var(--surface);
+    box-shadow: inset 0 -1px 0 var(--accent);
+  }
+
+  .path {
+    font-family: var(--font-code);
+    font-size: 12px;
+    word-break: break-all;
+    margin: 0 0 10px;
+    user-select: text;
+  }
+  .muted {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .about img {
+    width: 100%;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    display: block;
+  }
+</style>

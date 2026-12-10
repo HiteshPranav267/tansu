@@ -1,0 +1,135 @@
+<script lang="ts">
+  // Sidebar: shows the panel for the active rail view.
+  import { FolderOpen } from "@lucide/svelte";
+  import { app } from "../stores/app.svelte";
+  import FileTree from "./FileTree.svelte";
+  import SettingsPanel from "./SettingsPanel.svelte";
+
+  // Which later phase builds each view not done yet.
+  const upcoming: Record<string, { title: string; phase: number; note: string }> = {
+    search: { title: "Search", phase: 2, note: "Full-text search across every notebook." },
+    tasks: { title: "Tasks", phase: 6, note: "Every open task in the vault, by due date." },
+    review: { title: "Review", phase: 7, note: "Flashcards due today and the review bench." },
+    graph: { title: "Graph", phase: 10, note: "Links between notebooks, drawn like a PCB." },
+  };
+
+  // `$derived` recomputes automatically whenever the values it reads change.
+  const workspace = $derived(app.tree?.workspaces.find((w) => w.name === app.activeWorkspace));
+</script>
+
+<aside class="sidebar">
+  {#if app.railView === "vault"}
+    <header class="head"><span class="label">Vault</span></header>
+
+    {#if app.tree}
+      <div class="switcher" role="tablist" aria-label="Workspaces">
+        {#each app.tree.workspaces as ws (ws.path)}
+          <button
+            role="tab"
+            aria-selected={ws.name === app.activeWorkspace}
+            class:active={ws.name === app.activeWorkspace}
+            onclick={() => (app.activeWorkspace = ws.name)}
+          >
+            {ws.name}
+          </button>
+        {/each}
+      </div>
+
+      <div class="scroll">
+        {#if workspace && workspace.children.length > 0}
+          <FileTree nodes={workspace.children} />
+        {:else if workspace}
+          <p class="hint">This workspace is empty.</p>
+        {:else}
+          <p class="hint">No workspaces yet. Top-level folders in the vault become workspaces.</p>
+        {/if}
+      </div>
+    {:else}
+      <div class="scroll">
+        <p class="hint">No vault open.</p>
+        <button class="btn" onclick={() => app.openVault()}>
+          <FolderOpen size={14} strokeWidth={1.5} /> Open vault
+        </button>
+      </div>
+    {/if}
+  {:else if app.railView === "settings"}
+    <header class="head"><span class="label">Settings</span></header>
+    <div class="scroll"><SettingsPanel /></div>
+  {:else}
+    {@const u = upcoming[app.railView]}
+    <header class="head"><span class="label">{u.title}</span></header>
+    <div class="scroll">
+      <p class="hint">{u.note}</p>
+      <p class="label">Arrives in phase {u.phase}</p>
+    </div>
+  {/if}
+</aside>
+
+<style>
+  .sidebar {
+    width: var(--sidebar-w);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--hairline);
+    background: var(--paper);
+    min-height: 0;
+  }
+
+  .head {
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--hairline);
+    flex: none;
+  }
+
+  .switcher {
+    display: flex;
+    margin: 10px 10px 4px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    flex: none;
+  }
+  .switcher button {
+    flex: 1;
+    height: 26px;
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 4px;
+    transition:
+      color var(--dur-fast) var(--ease),
+      background var(--dur-fast) var(--ease);
+  }
+  .switcher button + button {
+    border-left: 1px solid var(--hairline);
+  }
+  .switcher button:hover {
+    color: var(--ink);
+  }
+  .switcher button.active {
+    color: var(--accent);
+    background: var(--surface);
+    box-shadow: inset 0 -1px 0 var(--accent);
+  }
+
+  .scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 8px 10px 16px;
+    min-height: 0;
+  }
+
+  .hint {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 6px 4px 12px;
+  }
+</style>

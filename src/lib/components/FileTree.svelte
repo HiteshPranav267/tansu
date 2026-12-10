@@ -1,0 +1,169 @@
+<script lang="ts">
+  // The vault tree, drawn like a schematic: vertical traces, horizontal stubs,
+  // and a solder "junction dot" wherever a branch leaves a trace.
+  //
+  // Svelte 5 note: `$props()` declares the inputs this component receives.
+  // A component can render itself recursively by importing its own file.
+  import { ChevronRight, NotebookText, FileText } from "@lucide/svelte";
+  import type { TreeNode } from "../api";
+  import { app } from "../stores/app.svelte";
+  import { subjectColour } from "../tree";
+  import FileTree from "./FileTree.svelte";
+
+  let { nodes, depth = 0 }: { nodes: TreeNode[]; depth?: number } = $props();
+</script>
+
+<ul class="tree" class:root={depth === 0}>
+  {#each nodes as node, i (node.path)}
+    <li class:last={i === nodes.length - 1}>
+      {#if node.kind === "folder"}
+        {@const open = app.expanded.has(node.path)}
+        <button
+          class="row folder"
+          aria-expanded={open}
+          onclick={() => app.toggleFolder(node.path)}
+        >
+          <span class="chev" class:open><ChevronRight size={12} strokeWidth={1.5} /></span>
+          {#if depth === 0}
+            <span class="wire" style="background: var(--subject-{subjectColour(node.name)})"></span>
+          {/if}
+          <span class="name">{node.name}</span>
+        </button>
+        {#if open && node.children.length > 0}
+          <FileTree nodes={node.children} depth={depth + 1} />
+        {/if}
+      {:else}
+        <button
+          class="row notebook"
+          class:selected={app.selectedPath === node.path}
+          onclick={() => app.selectNotebook(node.path)}
+          title={node.path}
+        >
+          {#if node.format === "tansu"}
+            <NotebookText size={14} strokeWidth={1.5} />
+          {:else}
+            <FileText size={14} strokeWidth={1.5} />
+          {/if}
+          <span class="name">{node.name}</span>
+          {#if node.format === "markdown"}<span class="ext">MD</span>{/if}
+        </button>
+      {/if}
+    </li>
+  {/each}
+</ul>
+
+<style>
+  .tree {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 14px;
+  }
+  .tree.root {
+    padding-left: 4px;
+  }
+
+  li {
+    position: relative;
+  }
+
+  /* Trace lines for nested levels (the root level has none). */
+  .tree:not(.root) > li::before {
+    /* vertical trace, full height for middle children */
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--trace);
+  }
+  .tree:not(.root) > li.last::before {
+    /* the last child's trace stops at its own row: a corner, not a T */
+    bottom: auto;
+    height: 14px;
+  }
+  .tree:not(.root) > li > .row::before {
+    /* horizontal stub into the row */
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 14px;
+    width: 7px;
+    border-top: 1px solid var(--trace);
+  }
+  .tree:not(.root) > li:not(.last) > .row::after {
+    /* junction dot where the stub meets a continuing trace */
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 12px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--trace);
+  }
+
+  .row {
+    position: relative;
+    width: 100%;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 8px 0 4px;
+    border-radius: var(--radius);
+    text-align: left;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .row:hover {
+    background: var(--surface-inset);
+  }
+  .row :global(svg) {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  .folder .name {
+    font-family: var(--font-ui);
+    font-size: var(--label-size);
+    font-weight: 500;
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+  }
+
+  .chev {
+    display: inline-grid;
+    transition: transform var(--dur-fast) var(--ease);
+  }
+  .chev.open {
+    transform: rotate(90deg);
+  }
+
+  .wire {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+  }
+
+  .name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .notebook.selected {
+    background: var(--accent-soft);
+  }
+  .notebook.selected :global(svg) {
+    color: var(--accent);
+  }
+
+  .ext {
+    margin-left: auto;
+    font-family: var(--font-ui);
+    font-size: 10px;
+    letter-spacing: var(--label-tracking);
+    color: var(--text-muted);
+  }
+</style>

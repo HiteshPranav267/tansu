@@ -1,0 +1,145 @@
+<p align="center">
+  <img src="brand/banner.svg" alt="Tansu (箪笥) — Engineering is chaos. Your notes don't have to be." width="100%">
+</p>
+
+<p align="center">
+  <b>A calm, local-first notebook for engineers.</b><br>
+  Text, maths, runnable code, circuits and waveforms: one quiet place for all of it.
+</p>
+
+<p align="center">
+  <img alt="status" src="https://img.shields.io/badge/status-in%20development-BC002D?style=flat-square">
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-1C1C1C?style=flat-square">
+  <img alt="built with" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-8C8580?style=flat-square">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-E5DED6?style=flat-square&labelColor=8C8580">
+</p>
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## 箪笥 · Why "Tansu"
+
+A *tansu* is the traditional Japanese chest of drawers: simple, sturdy, with a place for everything.
+
+Engineering work is rarely like that. Lecture notes in one app, code in another, a waveform
+screenshot in Downloads, a half-written lab report somewhere in between, and a weekly update
+due on Friday. The chaos is part of the job, but it doesn't have to live in your head.
+
+Tansu is the chest of drawers for that work. Every notebook keeps its text, equations,
+code, outputs, images and data together, on your own disk, in plain files you own.
+
+> **整えて、静かに。** *Arrange things, quietly.*
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## What it does
+
+**One notebook, every kind of engineering content**
+
+|                    |                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Write**    | Markdown with live preview, numbered KaTeX equations, callouts for definitions, formulas and common traps                         |
+| **Run**      | Python (Jupyter kernels), C++, Rust, Octave, shell and TCL, run locally, with outputs saved in the notebook                       |
+| **Simulate** | Verilog / SystemVerilog cells via Icarus Verilog or Verilator, with an inline waveform viewer for `.vcd` dumps                  |
+| **Draw**     | Timing diagrams (WaveDrom) and state machines / flowcharts (Mermaid), written as text                                             |
+| **Attach**   | Paste or drop images, PDFs, CSVs and datasheets; they're copied into the notebook and shown inline                                |
+| **Report**   | Templates for weekly reports, lab reports and meeting notes; turn a week of daily logs into a report; export to PDF, DOCX or HTML |
+| **Remember** | Flashcards written inline (`Q: … :: A: …`), spaced repetition, and a daily review page                                        |
+| **Find**     | Instant full-text search, `[[links]]`, backlinks and a command palette (`Ctrl K`)                                             |
+
+**Quiet by design**
+
+- **Local-first.** No account, no server, no telemetry. Your notes never leave your machine unless you move them.
+- **Plain files.** A notebook is a folder with a readable Markdown file plus its assets. Works with Git. Readable in 20 years.
+- **Calm interface.** Washi-paper light theme with red ink, a Blueprint night theme, generous white space, keyboard-first.
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## A notebook on disk
+
+```
+Week 03 Report.tansu/
+├── notebook.md     # your content: text, code cells, links, flashcards
+├── meta.json       # title, tags, dates, revision
+├── assets/         # images, PDFs, CSVs, waveforms you added
+└── outputs/        # saved results of code cells
+```
+
+Inside `notebook.md`, code cells are ordinary fenced blocks:
+
+````markdown
+## Counter testbench
+
+The counter wraps at 15, see equation (1): $N_{max} = 2^n - 1$.
+
+```systemverilog {#c-91bd top=tb_counter}
+module tb_counter; /* ... */ endmodule
+```
+
+Q: What causes metastability? :: A: A setup or hold time violation on a flip-flop input.
+````
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## Screenshots
+
+*Coming with v0.1.*
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## Getting started
+
+### Install
+
+Prebuilt installers will be on the [Releases](../../releases) page from v0.1.
+
+### Build from source
+
+Requires [Rust](https://rustup.rs) (stable), [Node.js](https://nodejs.org) 20+, and on Windows the WebView2 runtime (preinstalled on Windows 11).
+
+```bash
+git clone https://github.com/<your-username>/tansu.git
+cd tansu
+npm install
+npm run tauri dev      # run in development
+npm run tauri build    # build an installer
+```
+
+**Optional engines** (Tansu detects them; each one unlocks a cell type):
+Python + `ipykernel` · Icarus Verilog / Verilator · `g++` · GNU Octave · `tclsh` · `pandoc`
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## How it's built
+
+| Layer     | Technology                                                                         |
+| --------- | ---------------------------------------------------------------------------------- |
+| App shell | Tauri 2                                                                            |
+| Core      | Rust: file format, file watching, search (tantivy), kernels and simulators, export |
+| Interface | Svelte 5 + TypeScript, CodeMirror 6                                                |
+| Rendering | markdown-it, KaTeX, Mermaid, WaveDrom                                              |
+| Export    | Typst (PDF), pandoc (DOCX), HTML                                                   |
+
+See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## Roadmap
+
+- [x] **0** App shell, themes, open a vault
+- [ ] **1** Notebook format, editor, maths, images
+- [ ] **2** Search, command palette, links and backlinks
+- [ ] **3** Runnable Python and shell cells
+- [ ] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF
+- [ ] **5** Templates, tasks, weekly reports, export
+- [ ] **6** Flashcards and daily review
+- [ ] **7** Jupyter import/export, history, graph view, installers
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
+## License
+
+MIT © Hitesh Pranav Reddy
+
+<p align="center">
+  <sub>箪笥 · a place for everything, and calm in the chaos.</sub>
+</p>
