@@ -1,0 +1,12 @@
+id           = "ngspice"
+name         = "SPICE (ngspice)"
+fences       = ["spice", "cir"]
+kind         = "subprocess"
+command      = "ngspice -b -r {out}/result.raw {file}"
+file_ext     = ".cir"
+cwd          = "notebook"
+detect       = "ngspice --version"
+install_hint = "Install ngspice and add it to PATH: https://ngspice.sourceforge.io"
+timeout_s    = 120
+attrs        = ["args"]
+outputs      = [{ type = "stream" }, { type = "spice-raw", glob = "{out}/*.raw" }]

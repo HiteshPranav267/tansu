@@ -1,6 +1,6 @@
 <script lang="ts">
   // The notebook sheet: header tag, cells with "+" inserters, title block.
-  import { Columns2 } from "@lucide/svelte";
+  import { Columns2, PlayCircle, Square, RotateCcw } from "@lucide/svelte";
   import { app } from "../../stores/app.svelte";
   import type { NotebookSession } from "../../stores/session.svelte";
   import { renderAll } from "../../render/markdown";
@@ -33,6 +33,26 @@
     return new Map(texts.map((c, i) => [c.uid, out[i]]));
   });
 
+  const runs = $derived(session.runs);
+  const hasCode = $derived(session.cells.some((c) => c.cell.kind === "code"));
+  const busy = $derived(!!runs.running || runs.queue.length > 0);
+  const kernels = $derived(Object.values(runs.kernels));
+
+  function cellStatus(id: string): "idle" | "queued" | "running" | "ok" | "error" {
+    if (runs.running === id) return "running";
+    if (runs.queue.includes(id)) return "queued";
+    const r = runs.results[id];
+    if (!r || r.status === "missing") return "idle";
+    return r.status === "ok" ? "ok" : "error";
+  }
+
+  /** `PY [3]`: the type tag plus the kernel's execution counter. */
+  function codeTag(lang: string, id: string): string {
+    const n = runs.results[id]?.executionCount;
+    if (runs.running === id) return `${tagFor(lang)} [*]`;
+    return n ? `${tagFor(lang)} [${n}]` : tagFor(lang);
+  }
+
   function onCanvasClick(e: MouseEvent) {
     // Clicking empty paper leaves edit mode.
     if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("page")) {
@@ -46,6 +66,25 @@
   <article class="page">
     <div class="head">
       <p class="label tag">Sheet {sheet} / {workspaceName}{#if isMd}&nbsp;· Markdown file{/if}</p>
+      {#if hasCode && !isMd}
+        <span class="runbar">
+          {#each kernels as k (k.engine)}
+            <span class="label kernel {k.state}" title={k.label}>{k.engine} · {k.state}</span>
+            <button class="split" title="Restart {k.engine} kernel" onclick={() => runs.restart(k.engine)}>
+              <RotateCcw size={13} strokeWidth={1.5} />
+            </button>
+          {/each}
+          {#if busy}
+            <button class="split" title="Stop running cells" onclick={() => runs.interrupt()}>
+              <Square size={12} strokeWidth={1.5} /> Stop
+            </button>
+          {:else}
+            <button class="split" title="Run every code cell in order" onclick={() => runs.runAll()}>
+              <PlayCircle size={14} strokeWidth={1.5} /> Run all
+            </button>
+          {/if}
+        </span>
+      {/if}
       <button
         class="split"
         class:on={app.split}
@@ -78,12 +117,16 @@
     {/if}
 
     {#each session.cells as entry, i (entry.uid)}
+      {#if session.isGlue(i)}
+        <!-- blank lines between code fences: nothing to show -->
+      {:else}
       {#if !isMd}<AddCell {session} index={i} />{/if}
       {@const c = entry.cell}
       <CellFrame
         {session}
         uid={entry.uid}
-        tag={c.kind === "text" ? "TXT" : tagFor(c.lang)}
+        tag={c.kind === "text" ? "TXT" : codeTag(c.lang, c.id)}
+        status={c.kind === "code" ? cellStatus(c.id) : "idle"}
         active={session.activeUid === entry.uid}
         allowTypeChange={!isMd}
       >
@@ -93,6 +136,7 @@
           <CodeCell {session} uid={entry.uid} lang={c.lang} id={c.id} attrs={c.attrs} source={c.source} />
         {/if}
       </CellFrame>
+      {/if}
     {/each}
     {#if session.cells.length > 0 && !isMd}
       <AddCell {session} index={session.cells.length} />
@@ -120,6 +164,23 @@
   .page {
     max-width: 780px;
     margin: 0 auto;
+  }
+  .runbar {
+    margin-left: auto;
+    margin-right: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .kernel.busy,
+  .kernel.starting {
+    color: var(--warning);
+  }
+  .kernel.idle {
+    color: var(--success);
+  }
+  .kernel.dead {
+    color: var(--error);
   }
   .head {
     display: flex;

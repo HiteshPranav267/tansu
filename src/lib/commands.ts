@@ -22,6 +22,16 @@ export const commands: Command[] = [
   { id: "ws.new", label: "New workspace", when: hasVault, run: () => newFolder(null) },
   { id: "nb.rename", label: "Rename notebook", when: hasNote, run: () => renameItem(app.session!.path) },
   { id: "nb.move", label: "Move notebook to…", when: hasNote, run: () => moveItem(app.session!.path) },
+  { id: "run.all", label: "Run all cells", when: hasNote, run: () => app.session?.runs.runAll() },
+  { id: "run.stop", label: "Stop running cells", when: hasNote, run: () => app.session?.runs.interrupt() },
+  {
+    id: "run.restart",
+    label: "Restart kernels",
+    when: () => !!app.session && Object.keys(app.session.runs.kernels).length > 0,
+    run: async () => {
+      for (const k of Object.keys(app.session!.runs.kernels)) await app.session!.runs.restart(k);
+    },
+  },
   { id: "nb.save", label: "Save now", keys: "Ctrl S", when: hasNote, run: () => app.session?.save() },
   {
     id: "panel.outline",

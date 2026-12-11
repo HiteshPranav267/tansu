@@ -1,0 +1,11 @@
+id           = "powershell"
+name         = "PowerShell"
+fences       = ["powershell", "ps1", "pwsh"]
+kind         = "subprocess"
+command      = "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File {file}"
+file_ext     = ".ps1"
+cwd          = "notebook"
+detect       = "powershell -NoProfile -Command $PSVersionTable.PSVersion.ToString()"
+install_hint = "PowerShell ships with Windows; check that it is on PATH."
+timeout_s    = 120
+outputs      = [{ type = "stream" }]

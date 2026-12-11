@@ -1,0 +1,11 @@
+id           = "octave-cli"
+name         = "Octave (script)"
+fences       = ["octave", "matlab"]
+kind         = "subprocess"
+command      = "octave-cli --no-gui --quiet {file}"
+file_ext     = ".m"
+cwd          = "notebook"
+detect       = "octave-cli --version"
+install_hint = "Install GNU Octave from octave.org and add octave-cli to PATH."
+timeout_s    = 300
+outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/*.png" }]

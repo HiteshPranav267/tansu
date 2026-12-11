@@ -3,6 +3,7 @@
 mod assets;
 mod clock;
 mod commands;
+mod engines;
 mod error;
 mod fsutil;
 mod index;
@@ -55,7 +56,22 @@ pub fn run() {
             commands::files::rename_item,
             commands::files::move_item,
             commands::files::list_folders,
+            commands::engines::list_engines,
+            commands::engines::test_engine,
+            commands::engines::engine_for,
+            commands::engines::run_cell,
+            commands::engines::interrupt_cell,
+            commands::engines::restart_kernel,
+            commands::engines::notebook_kernels,
+            commands::engines::load_outputs,
+            commands::engines::clear_output,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Tansu");
+        .build(tauri::generate_context!())
+        .expect("error while building Tansu")
+        .run(|app, event| {
+            // Stop kernels and running cells when the app quits.
+            if let tauri::RunEvent::Exit = event {
+                app.state::<AppState>().engines.shutdown_all();
+            }
+        });
 }

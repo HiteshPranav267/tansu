@@ -2,6 +2,11 @@
   import { PanelLeft, PanelRight, Search } from "@lucide/svelte";
   import { app } from "../stores/app.svelte";
 
+  const kernelText = $derived.by(() => {
+    const ks = app.session ? Object.values(app.session.runs.kernels) : [];
+    return ks.length ? ks.map((k) => `${k.engine} ${k.state}`).join(", ") : "—";
+  });
+
   // VAULT / WORKSPACE / FOLDER / NOTEBOOK, from the selected notebook's path.
   const crumbs = $derived.by(() => {
     if (!app.tree) return [];
@@ -43,7 +48,7 @@
   </button>
 
   <div class="status label">
-    <span title="No kernel running">Kernel —</span>
+    <span title="Kernels for this notebook">Kernel {kernelText}</span>
     <span title="Vault history arrives in phase 10">Git —</span>
     <button
       class="icon"

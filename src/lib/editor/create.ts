@@ -19,6 +19,8 @@ export interface EditorOptions {
   onExit?: (dir: ExitDirection) => void;
   onFocus?: () => void;
   onPasteFiles?: (files: File[]) => void;
+  /** Code cells: Shift+Enter runs and moves on, Ctrl+Enter runs in place. */
+  onRun?: (advance: boolean) => void;
 }
 
 export function createEditor(parent: HTMLElement, o: EditorOptions): EditorView {
@@ -26,8 +28,8 @@ export function createEditor(parent: HTMLElement, o: EditorOptions): EditorView 
 
   // Arrow keys at the very top/bottom move to the neighbouring cell.
   const cellKeys = keymap.of([
-    { key: "Shift-Enter", run: () => (o.onExit?.("next"), true) },
-    { key: "Mod-Enter", run: () => (o.onExit?.("blur"), true) },
+    { key: "Shift-Enter", run: () => (o.onRun ? o.onRun(true) : o.onExit?.("next"), true) },
+    { key: "Mod-Enter", run: () => (o.onRun ? o.onRun(false) : o.onExit?.("blur"), true) },
     { key: "Escape", run: () => (o.onExit?.("blur"), true) },
     {
       key: "ArrowUp",

@@ -32,6 +32,7 @@
         if (session.activeUid !== uid) session.activeUid = uid;
       },
       onPasteFiles: (files) => session.addPastedFiles(files),
+      onRun: lang === "markdown" ? undefined : (advance) => session.runFrom(uid, advance),
     });
     return () => {
       if (session.activeView === view) session.activeView = null;

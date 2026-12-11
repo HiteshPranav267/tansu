@@ -1,0 +1,12 @@
+id           = "verilator"
+name         = "Verilog (Verilator lint)"
+fences       = ["verilog", "systemverilog", "sv"]
+kind         = "subprocess"
+command      = "verilator --lint-only -Wall {file}"
+file_ext     = ".sv"
+cwd          = "out"
+detect       = "verilator --version"
+install_hint = "Install Verilator and add it to PATH."
+timeout_s    = 60
+priority     = 0
+outputs      = [{ type = "log" }]

@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
+use crate::engines::Engines;
 use crate::error::{AppError, AppResult};
 use crate::index::VaultIndex;
 use crate::settings::{self, Settings};
@@ -15,6 +16,8 @@ pub struct AppState {
     pub index: Mutex<Option<VaultIndex>>,
     /// Watches the vault folder; dropping it stops watching.
     pub watcher: Mutex<Option<notify::RecommendedWatcher>>,
+    /// Engine detection cache, running cells and Jupyter kernels.
+    pub engines: Engines,
 }
 
 pub struct Inner {
@@ -45,6 +48,7 @@ impl AppState {
         Self {
             index: Mutex::new(None),
             watcher: Mutex::new(None),
+            engines: Engines::default(),
             inner: Mutex::new(Inner {
                 settings,
                 settings_path,

@@ -1,0 +1,11 @@
+id           = "vivado-batch"
+name         = "Vivado (batch)"
+fences       = ["vivado"]
+kind         = "subprocess"
+command      = "vivado -mode batch -nojournal -nolog -source {file}"
+file_ext     = ".tcl"
+cwd          = "notebook"
+detect       = "vivado -version"
+install_hint = "Install Vivado and add its bin folder to PATH."
+timeout_s    = 3600
+outputs      = [{ type = "log" }]

@@ -1,0 +1,33 @@
+# Python through a Jupyter kernel: variables live on between cells.
+id           = "python"
+name         = "Python (Jupyter)"
+fences       = ["python", "py"]
+kind         = "jupyter"
+kernel       = "python3"
+python       = "python"
+cwd          = "notebook"
+detect       = "python -c \"import jupyter_client, ipykernel; print('ipykernel', ipykernel.__version__)\""
+install_hint = "Install the Jupyter kernel: python -m pip install ipykernel"
+timeout_s    = 0
+priority     = 10
+# Run silently when the kernel starts: plots that match the Washi theme.
+startup      = '''
+try:
+    import matplotlib as _mpl
+    from matplotlib import font_manager as _fm
+    _have = {f.name for f in _fm.fontManager.ttflist}
+    _mono = [f for f in ("JetBrains Mono", "Cascadia Mono", "Consolas") if f in _have] + ["DejaVu Sans Mono"]
+    _mpl.rcParams.update({
+        "figure.dpi": 110, "savefig.dpi": 110,
+        "axes.prop_cycle": _mpl.cycler(color=["#1C1C1C", "#BC002D", "#3B4A8C", "#5B7A4A", "#B7791F", "#8A4F7D"]),
+        "axes.spines.top": False, "axes.spines.right": False,
+        "axes.edgecolor": "#8C8580", "axes.labelcolor": "#1C1C1C",
+        "axes.grid": True, "grid.color": "#EFEAE2", "grid.linewidth": 0.8,
+        "xtick.color": "#5F5853", "ytick.color": "#5F5853",
+        "font.family": _mono[:1], "font.size": 9,
+        "legend.frameon": False, "lines.linewidth": 1.4,
+    })
+    del _mpl, _fm, _have, _mono
+except Exception:
+    pass
+'''

@@ -1,0 +1,13 @@
+id           = "platformio"
+name         = "PlatformIO build"
+fences       = ["firmware"]
+kind         = "subprocess"
+command      = "pio run -d {attr.project}"
+file_ext     = ".txt"
+cwd          = "notebook"
+detect       = "pio --version"
+install_hint = "Install PlatformIO Core: python -m pip install platformio"
+timeout_s    = 900
+priority     = 10
+attrs        = ["project"]
+outputs      = [{ type = "log" }]

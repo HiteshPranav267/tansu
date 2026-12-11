@@ -1,0 +1,11 @@
+id           = "rust"
+name         = "Rust (rustc)"
+fences       = ["rust", "rs"]
+kind         = "subprocess"
+steps        = ["rustc --edition 2021 -O {file} -o {exe}", "{exe}"]
+file_ext     = ".rs"
+cwd          = "notebook"
+detect       = "rustc --version"
+install_hint = "Install Rust from rustup.rs."
+timeout_s    = 120
+outputs      = [{ type = "stream" }]

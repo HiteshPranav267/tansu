@@ -1,0 +1,11 @@
+id           = "bash"
+name         = "Shell (bash)"
+fences       = ["shell", "sh", "bash"]
+kind         = "subprocess"
+command      = "bash {file}"
+file_ext     = ".sh"
+cwd          = "notebook"
+detect       = "bash --version"
+install_hint = "Install Git for Windows (it ships bash) and add it to PATH."
+timeout_s    = 120
+outputs      = [{ type = "stream" }]

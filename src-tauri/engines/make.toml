@@ -1,0 +1,12 @@
+id           = "make"
+name         = "Make"
+fences       = ["make", "makefile"]
+kind         = "subprocess"
+command      = "make -f {file} {attr.target}"
+file_ext     = ".mk"
+cwd          = "notebook"
+detect       = "make --version"
+install_hint = "Install GNU Make (MSYS2: pacman -S make) and add it to PATH."
+timeout_s    = 600
+attrs        = ["target"]
+outputs      = [{ type = "log" }]

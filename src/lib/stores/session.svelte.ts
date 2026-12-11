@@ -9,6 +9,7 @@ import { api } from "../api";
 import type { Cell, Document, FrontInfo, NotebookMeta, OpenedNotebook } from "../notebook/types";
 import { assetMarkdown, newCellId } from "../notebook/kinds";
 import { insertAtCursor } from "../editor/create";
+import { Runs } from "./runs.svelte";
 
 export interface CellEntry {
   uid: string; // stable key for the UI only, never saved
@@ -48,6 +49,9 @@ export class NotebookSession {
   typingAt = $state(0);
   lastDeleted = $state<{ entry: CellEntry; index: number } | null>(null);
 
+  /** Code cell runs, outputs and kernels for this notebook. */
+  readonly runs: Runs;
+
   /** The CodeMirror view that has focus, for inserting pasted/dropped files. */
   activeView: EditorView | null = null;
 
@@ -61,6 +65,14 @@ export class NotebookSession {
     this.crlf = opened.doc.crlf;
     this.hash = opened.hash;
     this.load(opened);
+    this.runs = new Runs(this);
+  }
+
+  /** Shift+Enter / Ctrl+Enter in a code cell: run it, then maybe move on. */
+  async runFrom(id: string, advance: boolean) {
+    const entry = this.cells.find((c) => c.uid === id);
+    if (entry?.cell.kind === "code") await this.runs.run(entry.cell.id);
+    if (advance) this.exitFrom(id, "next");
   }
 
   private load(opened: OpenedNotebook) {
@@ -126,8 +138,23 @@ export class NotebookSession {
       : { kind: "text", sep: null, lead: null, source, trail: null };
   }
 
+  /** Cells added in this session (never hidden as glue, even when empty). */
+  private added = new Set<string>();
+
+  /** Blank lines between two code fences load as an empty text cell (kept so
+   *  the file round-trips exactly). The view hides those. */
+  isGlue(index: number): boolean {
+    const e = this.cells[index];
+    if (!e || e.cell.kind !== "text" || e.cell.source.trim() || e.cell.sep) return false;
+    if (this.added.has(e.uid) || this.activeUid === e.uid) return false;
+    const prev = this.cells[index - 1]?.cell.kind;
+    const next = this.cells[index + 1]?.cell.kind;
+    return prev === "code" || next === "code";
+  }
+
   insert(index: number, lang: string): string {
     const entry = { uid: uid(), cell: this.makeCell(lang) };
+    this.added.add(entry.uid);
     this.cells.splice(index, 0, entry);
     this.fixTextGlue();
     this.changed();

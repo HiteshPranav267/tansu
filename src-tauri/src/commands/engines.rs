@@ -1,0 +1,275 @@
+//! Engine commands: list/test engines, run cells, interrupt, restart, outputs.
+//!
+//! Running is slow, so these are `async` commands that hand the real work to
+//! `spawn_blocking` (a thread meant for blocking work), keeping the UI responsive.
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use super::notebook::locate;
+use crate::engines::detect::Detection;
+use crate::engines::manifest::{self, Manifest};
+use crate::engines::outputs::{self, CellResult, Output};
+use crate::engines::{kernel_key, Choice, Event, Request};
+use crate::error::{AppError, AppResult};
+use crate::state::AppState;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineInfo {
+    #[serde(flatten)]
+    pub manifest: Manifest,
+    pub detection: Option<Detection>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineList {
+    pub engines: Vec<EngineInfo>,
+    /// Manifests that failed to load, with the reason.
+    pub problems: Vec<String>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct CellEvent {
+    path: String,
+    cell_id: String,
+    /// `None` means "clear the output so far".
+    output: Option<Output>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct KernelStatus {
+    pub path: String,
+    pub engine: String,
+    pub state: String,
+    pub label: String,
+}
+
+fn manifests(state: &AppState) -> (Vec<Manifest>, Vec<String>) {
+    let vault = state.lock().vault.clone();
+    manifest::load_all(vault.as_deref())
+}
+
+fn blocking_err(e: impl std::fmt::Display) -> AppError {
+    AppError::Other(e.to_string())
+}
+
+/// Every engine, detecting all of them in parallel (cached after the first time).
+#[tauri::command]
+pub async fn list_engines(app: AppHandle) -> AppResult<EngineList> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let (all, problems) = manifests(&state);
+        let engines = std::thread::scope(|s| {
+            let handles: Vec<_> = all
+                .into_iter()
+                .map(|m| {
+                    let st = &state;
+                    s.spawn(move || {
+                        let d = st.engines.detection(&m, false);
+                        EngineInfo {
+                            manifest: m,
+                            detection: Some(d),
+                        }
+                    })
+                })
+                .collect();
+            handles.into_iter().filter_map(|h| h.join().ok()).collect()
+        });
+        EngineList { engines, problems }
+    })
+    .await
+    .map_err(blocking_err)
+}
+
+/// Re-check one engine ("Test" button).
+#[tauri::command]
+pub async fn test_engine(app: AppHandle, id: String) -> AppResult<Detection> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let (all, _) = manifests(&state);
+        let m = all
+            .into_iter()
+            .find(|m| m.id == id)
+            .ok_or_else(|| AppError::Other(format!("no engine {id}")))?;
+        Ok(state.engines.detection(&m, true))
+    })
+    .await
+    .map_err(blocking_err)?
+}
+
+/// Which engine would run a fence, and is it installed? `None`: not runnable.
+#[tauri::command]
+pub async fn engine_for(app: AppHandle, lang: String) -> AppResult<Option<Choice>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let (all, _) = manifests(&state);
+        state.engines.choose(&all, &lang).map(|(_, c)| c)
+    })
+    .await
+    .map_err(blocking_err)
+}
+
+/// Run one cell. Output streams arrive as `cell-output` events; the full
+/// result is returned and saved to `outputs/<cell-id>.json`.
+#[tauri::command]
+pub async fn run_cell(
+    app: AppHandle,
+    path: String,
+    cell_id: String,
+    lang: String,
+    source: String,
+    attrs: Vec<(String, String)>,
+) -> AppResult<CellResult> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let root = state.vault_root()?;
+        let loc = locate(&root, &path)?;
+        let bundle = loc
+            .bundle
+            .ok_or_else(|| AppError::Other("code cells run in .tansu notebooks only".into()))?;
+        let data_dir = state.data_dir();
+        let (all, _) = manifests(&state);
+        let Some((m, choice)) = state.engines.choose(&all, &lang) else {
+            return Err(AppError::Other(format!("no engine runs `{lang}` cells")));
+        };
+        if !choice.found {
+            return Ok(missing(&cell_id, &choice));
+        }
+        let emit = |ev: Event| match ev {
+            Event::Output(o) => {
+                let _ = app.emit(
+                    "cell-output",
+                    CellEvent {
+                        path: path.clone(),
+                        cell_id: cell_id.clone(),
+                        output: Some(o),
+                    },
+                );
+            }
+            Event::Clear => {
+                let _ = app.emit(
+                    "cell-output",
+                    CellEvent {
+                        path: path.clone(),
+                        cell_id: cell_id.clone(),
+                        output: None,
+                    },
+                );
+            }
+            Event::Kernel { key, state, label } => {
+                let engine = key.rsplit('|').next().unwrap_or_default().to_string();
+                let _ = app.emit(
+                    "kernel-status",
+                    KernelStatus {
+                        path: path.clone(),
+                        engine,
+                        state: state.into(),
+                        label,
+                    },
+                );
+            }
+        };
+        let req = Request {
+            bundle: &bundle,
+            notebook: &path,
+            cell_id: &cell_id,
+            source: &source,
+            attrs: &attrs,
+            data_dir: &data_dir,
+        };
+        let result = state.engines.run(&m, &req, &emit);
+        outputs::write(&bundle, &result)?;
+        Ok(result)
+    })
+    .await
+    .map_err(blocking_err)?
+}
+
+fn missing(cell_id: &str, c: &Choice) -> CellResult {
+    CellResult {
+        cell_id: cell_id.into(),
+        engine: c.id.clone(),
+        executed_at: crate::clock::now_iso(),
+        duration_ms: 0,
+        status: "missing".into(),
+        execution_count: None,
+        commands: vec![],
+        outputs: vec![],
+    }
+}
+
+#[tauri::command]
+pub fn interrupt_cell(
+    state: State<'_, AppState>,
+    path: String,
+    cell_id: String,
+    engine: Option<String>,
+) {
+    state.engines.interrupt(&path, &cell_id, engine.as_deref());
+}
+
+/// Shut a kernel down; the next run starts a fresh one.
+#[tauri::command]
+pub async fn restart_kernel(app: AppHandle, path: String, engine: String) -> AppResult<bool> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let stopped = state.engines.shutdown_kernel(&kernel_key(&path, &engine));
+        let _ = app.emit(
+            "kernel-status",
+            KernelStatus {
+                path,
+                engine,
+                state: "off".into(),
+                label: String::new(),
+            },
+        );
+        stopped
+    })
+    .await
+    .map_err(blocking_err)
+}
+
+/// Kernels currently running for a notebook.
+#[tauri::command]
+pub fn notebook_kernels(state: State<'_, AppState>, path: String) -> Vec<KernelStatus> {
+    state
+        .engines
+        .kernels_of(&path)
+        .into_iter()
+        .map(|(engine, label)| KernelStatus {
+            path: path.clone(),
+            engine,
+            state: "idle".into(),
+            label,
+        })
+        .collect()
+}
+
+/// Saved outputs of a notebook, keyed by cell id (empty for plain `.md`).
+#[tauri::command]
+pub fn load_outputs(
+    state: State<'_, AppState>,
+    path: String,
+) -> AppResult<HashMap<String, CellResult>> {
+    let root = state.vault_root()?;
+    let loc = locate(&root, &path)?;
+    Ok(loc
+        .bundle
+        .map(|b| outputs::load_all(&b))
+        .unwrap_or_default())
+}
+
+#[tauri::command]
+pub fn clear_output(state: State<'_, AppState>, path: String, cell_id: String) -> AppResult<()> {
+    let root = state.vault_root()?;
+    if let Some(b) = locate(&root, &path)?.bundle {
+        outputs::clear(&b, &cell_id)?;
+    }
+    Ok(())
+}

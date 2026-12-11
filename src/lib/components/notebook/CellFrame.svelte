@@ -12,6 +12,7 @@
     tag,
     active,
     allowTypeChange = true,
+    status = "idle",
     children,
   }: {
     session: NotebookSession;
@@ -19,6 +20,8 @@
     tag: string;
     active: boolean;
     allowTypeChange?: boolean;
+    /** Run state of a code cell; text cells stay "idle". */
+    status?: "idle" | "queued" | "running" | "ok" | "error";
     children: Snippet;
   } = $props();
 
@@ -28,7 +31,7 @@
 <div class="cell" class:active>
   <div class="gutter">
     <span class="tag">{tag}</span>
-    <span class="dot" title="Idle"></span>
+    <span class="dot {status}" title={status[0].toUpperCase() + status.slice(1)}></span>
   </div>
 
   <div class="body">
@@ -101,6 +104,24 @@
     height: 5px;
     border-radius: 50%;
     background: var(--hairline-strong);
+  }
+  .dot.queued {
+    background: var(--text-muted);
+  }
+  .dot.running {
+    background: var(--warning);
+    animation: blink 900ms steps(2, jump-none) infinite;
+  }
+  .dot.ok {
+    background: var(--success);
+  }
+  .dot.error {
+    background: var(--error);
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
   }
 
   .body {

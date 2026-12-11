@@ -60,6 +60,65 @@ export interface Backlink {
   context: string;
 }
 
+// ---- Engines (SPEC 4a) ----
+
+export type EngineKind = "subprocess" | "jupyter" | "builtin";
+
+/** One piece of cell output; `type` picks the renderer. */
+export type Output =
+  | { type: "stream"; name: "stdout" | "stderr" | string; text: string }
+  | { type: "text"; text: string }
+  | { type: "image"; path: string; mime: string }
+  | { type: "html"; html: string }
+  | { type: "latex"; latex: string }
+  | { type: "error"; ename: string; evalue: string; traceback: string[] }
+  | { type: "file"; kind: string; path: string };
+
+export interface CellResult {
+  cellId: string;
+  engine: string;
+  executedAt: string;
+  durationMs: number;
+  status: "ok" | "error" | "timeout" | "interrupted" | "missing";
+  executionCount?: number;
+  commands?: string[];
+  outputs: Output[];
+}
+
+export interface EngineChoice {
+  id: string;
+  name: string;
+  kind: EngineKind;
+  found: boolean;
+  installHint: string | null;
+  commands: string[];
+  alternatives: string[];
+}
+
+export interface Detection {
+  found: boolean;
+  version: string | null;
+  error: string | null;
+}
+
+export interface EngineInfo {
+  id: string;
+  name: string;
+  fences: string[];
+  kind: EngineKind;
+  installHint: string | null;
+  source: "builtin" | "vault";
+  priority: number;
+  detection: Detection | null;
+}
+
+export interface KernelStatus {
+  path: string;
+  engine: string;
+  state: "starting" | "idle" | "busy" | "dead" | "off";
+  label: string;
+}
+
 export const api = {
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
@@ -95,4 +154,16 @@ export const api = {
   renameItem: (path: string, newName: string) => invoke<string>("rename_item", { path, newName }),
   moveItem: (path: string, destFolder: string) => invoke<string>("move_item", { path, destFolder }),
   listFolders: () => invoke<string[]>("list_folders"),
+
+  listEngines: () => invoke<{ engines: EngineInfo[]; problems: string[] }>("list_engines"),
+  testEngine: (id: string) => invoke<Detection>("test_engine", { id }),
+  engineFor: (lang: string) => invoke<EngineChoice | null>("engine_for", { lang }),
+  runCell: (path: string, cellId: string, lang: string, source: string, attrs: [string, string][]) =>
+    invoke<CellResult>("run_cell", { path, cellId, lang, source, attrs }),
+  interruptCell: (path: string, cellId: string, engine: string | null) =>
+    invoke<void>("interrupt_cell", { path, cellId, engine }),
+  restartKernel: (path: string, engine: string) => invoke<boolean>("restart_kernel", { path, engine }),
+  notebookKernels: (path: string) => invoke<KernelStatus[]>("notebook_kernels", { path }),
+  loadOutputs: (path: string) => invoke<Record<string, CellResult>>("load_outputs", { path }),
+  clearOutput: (path: string, cellId: string) => invoke<void>("clear_output", { path, cellId }),
 };

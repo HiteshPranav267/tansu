@@ -5,7 +5,15 @@
 // lets us use these "runes" outside a component and share one object everywhere.
 
 import { listen } from "@tauri-apps/api/event";
-import { api, type AppInfo, type NoteSummary, type Theme, type VaultTree } from "../api";
+import {
+  api,
+  type AppInfo,
+  type KernelStatus,
+  type NoteSummary,
+  type Output,
+  type Theme,
+  type VaultTree,
+} from "../api";
 import { NotebookSession } from "./session.svelte";
 import { allFolderPaths } from "../tree";
 import { slugify } from "../render/markdown";
@@ -64,6 +72,13 @@ class AppStore {
     await listen("index-ready", () => this.onIndexChanged(true));
     await listen<string>("index-error", (e) => (this.error = `Search index: ${e.payload}`));
     await listen<{ paths: string[]; tree: boolean }>("vault-changed", (e) => this.onVaultChanged(e.payload));
+    // Code cell output and kernel status, routed to the notebook they belong to.
+    await listen<{ path: string; cellId: string; output: Output | null }>("cell-output", (e) => {
+      if (this.session?.path === e.payload.path) this.session.runs.onOutput(e.payload.cellId, e.payload.output);
+    });
+    await listen<KernelStatus>("kernel-status", (e) => {
+      if (this.session?.path === e.payload.path) this.session.runs.onKernel(e.payload);
+    });
     // The index may have finished before we started listening.
     this.onIndexChanged(false);
   }

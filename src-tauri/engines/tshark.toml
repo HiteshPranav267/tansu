@@ -1,0 +1,12 @@
+id           = "tshark"
+name         = "tshark"
+fences       = ["pcap"]
+kind         = "subprocess"
+command      = "tshark -r {attr.file} -c 200"
+file_ext     = ".txt"
+cwd          = "notebook"
+detect       = "tshark --version"
+install_hint = "Install Wireshark (it ships tshark) and add it to PATH."
+timeout_s    = 60
+attrs        = ["file"]
+outputs      = [{ type = "stream" }]

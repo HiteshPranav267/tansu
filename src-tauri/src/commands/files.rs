@@ -98,6 +98,8 @@ pub fn rename_item(
     new_name: String,
 ) -> AppResult<String> {
     let root = state.vault_root()?;
+    // A kernel's working folder is inside the notebook; Windows won't rename it.
+    state.engines.shutdown_under(&path);
     let name = check_name(&new_name)?;
     let from = resolve_in_vault(&root, &path)?;
     if path.is_empty() || !from.exists() {
@@ -124,6 +126,7 @@ pub fn move_item(
     dest_folder: String,
 ) -> AppResult<String> {
     let root = state.vault_root()?;
+    state.engines.shutdown_under(&path);
     let from = resolve_in_vault(&root, &path)?;
     let dest = resolve_in_vault(&root, &dest_folder)?;
     if path.is_empty() || !from.exists() {

@@ -2,6 +2,7 @@
   import { FolderOpen, X } from "@lucide/svelte";
   import { app } from "../stores/app.svelte";
   import logo from "../../../brand/logo-mincho.svg";
+  import EnginesPanel from "./panels/EnginesPanel.svelte";
 </script>
 
 <section>
@@ -39,6 +40,11 @@
       </button>
     {/if}
   </div>
+</section>
+
+<section>
+  <h3 class="label">Engines</h3>
+  <EnginesPanel />
 </section>
 
 <section class="about">

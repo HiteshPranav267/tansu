@@ -54,6 +54,20 @@ code, outputs, images and data together, on your own disk, in plain files you ow
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
+## A look
+
+<p align="center">
+  <img src="docs/media/notebook-washi.png" width="100%" alt="A lab notebook in the Washi theme: Python cells run in a Jupyter kernel, with a sampled sine wave plotted inline">
+</p>
+<p align="center"><sub>Washi: a sampling lab, run cell by cell in a Python kernel.</sub></p>
+
+<p align="center">
+  <img src="docs/media/notebook-blueprint.png" width="100%" alt="Lecture notes in the Blueprint night theme, with numbered equations, a definition callout and the outline panel">
+</p>
+<p align="center"><sub>Blueprint: lecture notes with numbered equations and the outline open.</sub></p>
+
+<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
+
 ## A notebook on disk
 
 ```
@@ -128,7 +142,7 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 - [x] **0** App shell, themes, open a vault
 - [x] **1** Notebook format, editor, maths, images
 - [x] **2** Search, command palette, links and backlinks
-- [ ] **3** Runnable Python and shell cells
+- [x] **3** Runnable Python and shell cells
 - [ ] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF
 - [ ] **5** Templates, tasks, weekly reports, export
 - [ ] **6** Flashcards and daily review

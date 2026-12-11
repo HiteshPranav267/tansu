@@ -1,0 +1,12 @@
+id           = "cpp"
+name         = "C++ (g++)"
+fences       = ["cpp", "c++", "cxx"]
+kind         = "subprocess"
+steps        = ["g++ -std=c++20 -O2 -Wall {attr.args} {file} -o {exe}", "{exe}"]
+file_ext     = ".cpp"
+cwd          = "notebook"
+detect       = "g++ --version"
+install_hint = "Install a C++ compiler, e.g. MSYS2: pacman -S mingw-w64-ucrt-x86_64-gcc"
+timeout_s    = 60
+attrs        = ["args"]
+outputs      = [{ type = "stream" }]

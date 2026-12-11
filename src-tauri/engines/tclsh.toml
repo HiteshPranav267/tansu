@@ -1,0 +1,11 @@
+id           = "tclsh"
+name         = "Tcl (tclsh)"
+fences       = ["tcl"]
+kind         = "subprocess"
+command      = "tclsh {file}"
+file_ext     = ".tcl"
+cwd          = "notebook"
+detect       = "tclsh"
+install_hint = "Install Tcl (e.g. MSYS2: pacman -S tcl, or Magicsplat Tcl) and add tclsh to PATH."
+timeout_s    = 120
+outputs      = [{ type = "stream" }]
