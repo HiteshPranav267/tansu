@@ -46,6 +46,10 @@ class AppStore {
   theme = $state<Theme>("light");
   dialog = $state<Dialog | null>(null);
   menu = $state<Menu | null>(null);
+  /** The "new notebook" template picker, open for this folder. */
+  templateFolder = $state<string | null>(null);
+  /** The export dialog, open for these notebooks. */
+  exportReq = $state<{ paths: string[]; title?: string } | null>(null);
 
   activeWorkspace = $state<string | null>(null);
   expanded = $state<Set<string>>(new Set());

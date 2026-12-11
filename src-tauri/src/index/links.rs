@@ -105,6 +105,11 @@ mod tests {
             text: String::new(),
             code: String::new(),
             assets: vec![],
+            tasks: vec![],
+            date: None,
+            kind: None,
+            part: None,
+            template: None,
         }
     }
 

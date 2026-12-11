@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160" width="280" height="160" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="none" stroke="#1C1C1C" stroke-width="1.2">
+<rect width="280" height="160" fill="#FFFFFF" stroke="none"/>
+<rect x="100" y="22" width="80" height="120" rx="2"/>
+<path d="M130 22 a10 10 0 0 0 20 0"/>
+<g fill="#1C1C1C" stroke="none"><text x="140" y="88" text-anchor="middle">LM358</text></g>
+<g><line x1="70" y1="40" x2="100" y2="40"/><line x1="180" y1="40" x2="210" y2="40"/><line x1="70" y1="68" x2="100" y2="68"/><line x1="180" y1="68" x2="210" y2="68"/><line x1="70" y1="96" x2="100" y2="96"/><line x1="180" y1="96" x2="210" y2="96"/><line x1="70" y1="124" x2="100" y2="124"/><line x1="180" y1="124" x2="210" y2="124"/></g>
+<g fill="#1C1C1C" stroke="none"><text x="64" y="44" text-anchor="end">1  OUT A</text><text x="216" y="44">8  V+</text><text x="64" y="72" text-anchor="end">2  IN− A</text><text x="216" y="72">7  OUT B</text><text x="64" y="100" text-anchor="end">3  IN+ A</text><text x="216" y="100">6  IN− B</text><text x="64" y="128" text-anchor="end">4  GND</text><text x="216" y="128">5  IN+ B</text></g>
+</svg>

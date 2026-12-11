@@ -5,6 +5,7 @@
 pub mod links;
 pub mod notes;
 pub mod search;
+pub mod tasks;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

@@ -29,6 +29,12 @@ export interface FrontInfo {
   tags: string[];
   workspace: string | null;
   due: string | null;
+  /** `date:` of a daily log. */
+  date?: string | null;
+  /** `type:` (e.g. `part` for a component card). */
+  kind?: string | null;
+  /** `part: LM358`. */
+  part?: string | null;
 }
 
 export interface NotebookMeta {
@@ -40,6 +46,8 @@ export interface NotebookMeta {
   revision?: number;
   /** Saved values of interactive parameters, by name (SI units). */
   params?: Record<string, number | string | boolean>;
+  /** Template the notebook was made from (`daily-log`). */
+  template?: string;
 }
 
 export interface OpenedNotebook {

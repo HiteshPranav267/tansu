@@ -13,6 +13,11 @@
 
   let { nodes, depth = 0 }: { nodes: TreeNode[]; depth?: number } = $props();
 
+  /** Every notebook under a folder, in tree order (for "Export folder"). */
+  function notebooksIn(n: TreeNode): string[] {
+    return n.kind === "folder" ? n.children.flatMap(notebooksIn) : [n.path];
+  }
+
   // Right-click: the actions for this row. Nothing here deletes.
   function menu(e: MouseEvent, node: TreeNode) {
     e.preventDefault();
@@ -23,11 +28,20 @@
             { label: "New folder here", run: () => newFolder(node.path) },
             { label: "Rename…", run: () => renameItem(node.path) },
             { label: "Move to…", run: () => moveItem(node.path) },
+            {
+              label: "Export folder…",
+              run: () => {
+                const paths = notebooksIn(node);
+                if (paths.length) app.exportReq = { paths, title: node.name };
+                else app.error = `${node.name} has no notebooks to export.`;
+              },
+            },
           ]
         : [
             { label: "Open", run: () => app.selectNotebook(node.path) },
             { label: "Rename…", run: () => renameItem(node.path) },
             { label: "Move to…", run: () => moveItem(node.path) },
+            { label: "Export…", run: () => void (app.exportReq = { paths: [node.path] }) },
           ];
     app.menu = { x: e.clientX, y: e.clientY, items };
   }

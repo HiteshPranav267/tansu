@@ -41,6 +41,16 @@ pub struct NoteInfo {
     pub code: String,
     #[serde(skip)]
     pub assets: Vec<String>,
+    #[serde(skip)]
+    pub tasks: Vec<super::tasks::Task>,
+    /// Front matter `date:` (daily logs).
+    pub date: Option<String>,
+    /// Front matter `type:` (e.g. `part`).
+    pub kind: Option<String>,
+    /// Front matter `part:` (component cards).
+    pub part: Option<String>,
+    /// The template it was made from (meta.json).
+    pub template: Option<String>,
 }
 
 /// Kinds of `[[kind:path]]` embeds, which are not links to notebooks.
@@ -143,6 +153,11 @@ pub fn read_note(root: &Path, rel: &str) -> Option<NoteInfo> {
         tags,
         headings: headings(&prose),
         links: links(&prose),
+        tasks: super::tasks::tasks(&text),
+        date: front.date.clone(),
+        kind: front.kind.clone(),
+        part: front.part.clone(),
+        template: meta_str("template"),
         name,
         text: prose,
         code,

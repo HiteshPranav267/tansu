@@ -1,6 +1,7 @@
 //! Tansu backend. `main.rs` just calls `run()`.
 
 mod assets;
+mod bib;
 mod calc;
 mod clock;
 mod commands;
@@ -16,7 +17,9 @@ mod services;
 mod settings;
 mod snapshots;
 mod state;
+mod templates;
 mod vault;
+mod weekly;
 
 use tauri::Manager;
 
@@ -74,6 +77,17 @@ pub fn run() {
             commands::analysis::calc_eval,
             commands::analysis::get_library,
             commands::analysis::set_params,
+            commands::work::list_tasks,
+            commands::work::set_task_done,
+            commands::work::list_templates,
+            commands::work::create_from_template,
+            commands::work::compile_week,
+            commands::work::get_references,
+            commands::work::part_card,
+            commands::export::export_tools,
+            commands::export::export_build,
+            commands::export::export_bytes,
+            commands::export::export_save,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Tansu")

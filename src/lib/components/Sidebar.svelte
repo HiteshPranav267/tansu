@@ -3,13 +3,13 @@
   import { FolderOpen, FilePlus, FolderPlus } from "@lucide/svelte";
   import { newFolder, newNotebook } from "../stores/fileops";
   import SearchPanel from "./panels/SearchPanel.svelte";
+  import TasksPanel from "./panels/TasksPanel.svelte";
   import { app } from "../stores/app.svelte";
   import FileTree from "./FileTree.svelte";
   import SettingsPanel from "./SettingsPanel.svelte";
 
   // Which later phase builds each view not done yet.
   const upcoming: Record<string, { title: string; phase: number; note: string }> = {
-    tasks: { title: "Tasks", phase: 6, note: "Every open task in the vault, by due date." },
     review: { title: "Review", phase: 7, note: "Flashcards due today and the review bench." },
     graph: { title: "Graph", phase: 10, note: "Links between notebooks, drawn like a PCB." },
   };
@@ -68,6 +68,9 @@
   {:else if app.railView === "search"}
     <header class="head"><span class="label">Search</span></header>
     <div class="scroll"><SearchPanel /></div>
+  {:else if app.railView === "tasks"}
+    <header class="head"><span class="label">Tasks</span></header>
+    <div class="scroll"><TasksPanel /></div>
   {:else if app.railView === "settings"}
     <header class="head"><span class="label">Settings</span></header>
     <div class="scroll"><SettingsPanel /></div>

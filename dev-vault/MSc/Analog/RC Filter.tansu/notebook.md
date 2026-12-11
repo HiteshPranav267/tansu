@@ -6,8 +6,9 @@ workspace: MSc
 
 # RC Filter
 
-A first-order RC low-pass. Move the sliders: the calculation, the Bode plot
-and the step response follow. Values are saved with the notebook.
+A first-order RC low-pass [@sedra2015]. Move the sliders: the calculation, the Bode plot
+and the step response follow. Values are saved with the notebook. Buffer it with
+an [[part:LM358]] when the load is heavy.
 
 ```param {#c-7e01}
 R = slider(100Ω, 100kΩ, 10kΩ, log)

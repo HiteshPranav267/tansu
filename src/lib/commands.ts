@@ -1,7 +1,7 @@
 // Commands shown in the Ctrl+K palette. Each has a label, an optional
 // shortcut hint and a `when` check so it only appears when it makes sense.
 
-import { api } from "./api";
+import { api, localToday } from "./api";
 import { app } from "./stores/app.svelte";
 import { moveItem, newFolder, newNotebook, renameItem } from "./stores/fileops";
 
@@ -15,10 +15,63 @@ export interface Command {
 
 const hasVault = () => !!app.tree;
 const hasNote = () => !!app.session;
+const hasWorkspace = () => !!app.tree && !!app.activeWorkspace;
+
+/** Monday of the week `weeksAgo` weeks back, and its ISO week number. */
+function week(weeksAgo = 0): { monday: Date; number: number } {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * weeksAgo);
+  // ISO weeks: week 1 is the one with 4 January in it; the year is the Thursday's.
+  const thursday = new Date(d);
+  thursday.setDate(d.getDate() + 3);
+  const week1 = new Date(thursday.getFullYear(), 0, 4);
+  week1.setDate(week1.getDate() - ((week1.getDay() + 6) % 7));
+  const number = 1 + Math.round((d.getTime() - week1.getTime()) / (7 * 86400000));
+  return { monday: d, number };
+}
+
+async function compileReport(weeksAgo: number) {
+  const ws = app.activeWorkspace;
+  if (!ws) return;
+  try {
+    await app.session?.flush();
+    const folder = app.currentFolder();
+    const r = await api.compileWeek(ws, localToday(week(weeksAgo).monday), folder?.startsWith(ws) ? folder : null);
+    await app.refreshTree();
+    await app.selectNotebook(r.path);
+  } catch (e) {
+    app.error = String(e);
+  }
+}
+
+/** Export the daily logs of this week in the active workspace as one document. */
+function exportWeek() {
+  const ws = app.activeWorkspace;
+  const { monday, number } = week(0);
+  const from = localToday(monday);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const to = localToday(sunday);
+  const paths = app.notes
+    .filter((n) => n.workspace === ws && n.date && n.date >= from && n.date <= to)
+    .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""))
+    .map((n) => n.path);
+  if (!paths.length) {
+    app.error = `No dated notebooks in ${ws} this week (daily logs need \`date:\` in their front matter).`;
+    return;
+  }
+  app.exportReq = { paths, title: `Week ${String(number).padStart(2, "0")} — ${ws}` };
+}
 
 export const commands: Command[] = [
   { id: "nb.new", label: "New notebook", keys: "Ctrl N", when: hasVault, run: () => newNotebook() },
   { id: "folder.new", label: "New folder", when: hasVault, run: () => newFolder() },
+  { id: "nb.export", label: "Export notebook… (PDF, HTML, DOCX)", keys: "Ctrl P", when: hasNote, run: () => void (app.exportReq = { paths: [app.session!.path] }) },
+  { id: "week.export", label: "Export this week's daily logs…", when: hasWorkspace, run: exportWeek },
+  { id: "week.compile", label: "Compile weekly report (this week)", when: hasWorkspace, run: () => compileReport(0) },
+  { id: "week.compile.last", label: "Compile weekly report (last week)", when: hasWorkspace, run: () => compileReport(1) },
+  { id: "view.tasks", label: "Show tasks", when: hasVault, run: () => app.showRail("tasks") },
   { id: "ws.new", label: "New workspace", when: hasVault, run: () => newFolder(null) },
   { id: "nb.rename", label: "Rename notebook", when: hasNote, run: () => renameItem(app.session!.path) },
   { id: "nb.move", label: "Move notebook to…", when: hasNote, run: () => moveItem(app.session!.path) },

@@ -166,3 +166,38 @@ button {
 .lib-card .lc-err {
   color: var(--error);
 }
+.lib-card .lc-title {
+  margin-top: 2px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.lib-card .lc-img {
+  display: block;
+  max-width: 100%;
+  max-height: 140px;
+  margin: 6px auto;
+}
+.lib-card .lc-specs {
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+.lib-card .lc-specs th,
+.lib-card .lc-specs td {
+  padding: 2px 8px 2px 0;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+}
+.lib-card .lc-specs th {
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.lib-card .lc-sep {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: 6px 0;
+}

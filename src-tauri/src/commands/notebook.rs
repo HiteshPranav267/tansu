@@ -56,7 +56,7 @@ fn parse(loc: &Located, text: &str) -> Document {
     }
 }
 
-fn snapshots_for(state: &AppState, loc: &Located, rel: &str) -> Snapshots {
+pub(crate) fn snapshots_for(state: &AppState, loc: &Located, rel: &str) -> Snapshots {
     let key = loc
         .bundle
         .as_ref()

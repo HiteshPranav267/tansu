@@ -1,0 +1,12 @@
+{
+  "id": "nb-lm358a1",
+  "title": "LM358",
+  "created": "2026-12-11T10:00:00+05:30",
+  "modified": "2026-12-11T10:00:00+05:30",
+  "template": "component-card",
+  "tags": [
+    "component",
+    "op-amp"
+  ],
+  "revision": 1
+}

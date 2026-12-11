@@ -8,6 +8,8 @@ export interface RenderEnv {
   callouts: Record<string, number>;
   /** Turn `assets/x.png` into a URL the webview can load. */
   resolveAsset: (src: string) => string;
+  /** Exporting: maths as MathML, links as real hrefs. */
+  mathml?: boolean;
 }
 
 /** markdown-it hands rules a loose `env`; we always pass a RenderEnv in. */

@@ -10,7 +10,8 @@ function tasks(state: StateCore) {
   for (let i = 2; i < tokens.length; i++) {
     const t = tokens[i];
     if (t.type !== "inline" || tokens[i - 2]?.type !== "list_item_open") continue;
-    const m = t.content.match(/^\[([ xX])\][ \t]+/);
+    // `[ ]` then text, or a bare `[ ]` (a template's empty placeholder).
+    const m = t.content.match(/^\[([ xX])\](?:[ \t]+|$)/);
     if (!m) continue;
     t.content = t.content.slice(m[0].length);
     const done = m[1] !== " ";

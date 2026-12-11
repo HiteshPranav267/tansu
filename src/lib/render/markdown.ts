@@ -9,7 +9,7 @@ import { highlight } from "./highlight";
 import { asEnv, escapeHtml, freshCounters, type RenderEnv } from "./env";
 
 // `html: false`: raw HTML in notes is shown as text, so a note can never run script.
-const md = new MarkdownIt({ html: false, linkify: false, typographer: false, breaks: false });
+export const md = new MarkdownIt({ html: false, linkify: false, typographer: false, breaks: false });
 
 md.use(mathPlugin).use(calloutPlugin).use(linksPlugin).use(blocksPlugin);
 
@@ -55,6 +55,12 @@ md.renderer.rules.link_open = (tokens, i, opts, _env, self) => {
   tokens[i].attrJoin("class", "ext-link");
   return self.renderToken(tokens, i, opts);
 };
+
+/** Render for export (no cache, MathML maths). Counters run across sources. */
+export function renderForExport(sources: string[], resolveAsset: (src: string) => string): string[] {
+  const env: RenderEnv = { ...freshCounters(), resolveAsset, mathml: true };
+  return sources.map((src) => md.render(src, env));
+}
 
 type Counters = ReturnType<typeof freshCounters>;
 const cache = new Map<string, { html: string; after: Counters }>();

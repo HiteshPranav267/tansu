@@ -4,9 +4,10 @@ import type { MarkdownIt, StateBlock, StateInline } from "markdown-it";
 import katex from "katex";
 import { asEnv, escapeHtml } from "./env";
 
-function tex(src: string, display: boolean): string {
+/** KaTeX HTML for the app; MathML for exported HTML/DOCX (pandoc reads it). */
+export function tex(src: string, display: boolean, mathml = false): string {
   try {
-    return katex.renderToString(src, { displayMode: display, throwOnError: false, output: "html" });
+    return katex.renderToString(src, { displayMode: display, throwOnError: false, output: mathml ? "mathml" : "html" });
   } catch {
     return `<code class="math-error">${escapeHtml(src)}</code>`;
   }
@@ -79,13 +80,14 @@ export function mathPlugin(md: MarkdownIt) {
   md.block.ruler.after("blockquote", "math_block", blockMath, {
     alt: ["paragraph", "reference", "blockquote", "list"],
   });
-  md.renderer.rules.math_inline = (tokens, i) => tex(tokens[i].content, false);
+  md.renderer.rules.math_inline = (tokens, i, _o, envAny) =>
+    tex(tokens[i].content, false, asEnv(envAny).mathml === true);
   md.renderer.rules.math_block = (tokens, i, _o, envAny) => {
     const env = asEnv(envAny);
     const body = tokens[i].content;
     const numbered = !/\\(nonumber|notag)\b/.test(body);
     const clean = body.replace(/\\(nonumber|notag)\b/g, "");
     const num = numbered ? `<span class="eq-num">(${++env.eq})</span>` : "";
-    return `<div class="eq"><div class="eq-body">${tex(clean, true)}</div>${num}</div>\n`;
+    return `<div class="eq"><div class="eq-body">${tex(clean, true, env.mathml === true)}</div>${num}</div>\n`;
   };
 }

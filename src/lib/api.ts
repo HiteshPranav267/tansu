@@ -52,6 +52,8 @@ export interface NoteSummary {
   workspace: string;
   tags: string[];
   headings: Heading[];
+  date: string | null;
+  template: string | null;
 }
 
 export interface Backlink {
@@ -178,6 +180,65 @@ export interface Vcd {
   truncated: boolean;
 }
 
+// ---- Work: tasks, templates, weekly reports, references, parts ----
+
+export interface TaskItem {
+  path: string;
+  title: string;
+  workspace: string;
+  /** 0-based line in the notebook's file. */
+  line: number;
+  done: boolean;
+  text: string;
+  due: string | null;
+  section: string | null;
+}
+
+export interface TemplateInfo {
+  id: string;
+  name: string;
+  description: string;
+  /** "builtin", "vault", or the workspace name. */
+  origin: string;
+  defaultName: string;
+  /** Headings of the template, for the thumbnail. */
+  outline: string[];
+}
+
+export interface Reference {
+  key: string;
+  kind: string;
+  fields: Record<string, string>;
+}
+
+export interface PartCard {
+  path: string;
+  title: string;
+  image: string | null;
+  summary: string | null;
+  specs: string[][];
+  datasheet: string | null;
+}
+
+// ---- Export ----
+
+export type ExportFormat = "pdf" | "html" | "docx";
+
+export interface ExportJob {
+  format: ExportFormat;
+  /** Text files written into the job folder (main.typ, index.html, figures). */
+  files: { path: string; text: string }[];
+  /** Notebook files copied in: `<notebook>/<rel>` → `<as>`. */
+  assets: { notebook: string; rel: string; as: string }[];
+  /** Copy the vault's references.bib in as refs.bib. */
+  bib: boolean;
+}
+
+export interface ExportTools {
+  typst: string | null;
+  pandoc: string | null;
+}
+
 export const api = {
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
@@ -242,4 +303,29 @@ export const api = {
   getLibrary: () => invoke<{ entries: LibEntry[]; problems: string[] }>("get_library"),
   setParams: (path: string, values: Record<string, number | string | boolean>) =>
     invoke<unknown>("set_params", { path, values }),
+
+  listTasks: () => invoke<TaskItem[]>("list_tasks"),
+  setTaskDone: (path: string, line: number, done: boolean) => invoke<void>("set_task_done", { path, line, done }),
+  listTemplates: (workspace: string | null, today: string) =>
+    invoke<TemplateInfo[]>("list_templates", { workspace, today }),
+  createFromTemplate: (folder: string, name: string, template: string, today: string) =>
+    invoke<string>("create_from_template", { folder, name, template, today }),
+  compileWeek: (workspace: string, day: string, folder: string | null = null) =>
+    invoke<{ path: string; days: number }>("compile_week", { workspace, day, folder }),
+  getReferences: () => invoke<Reference[]>("get_references"),
+  partCard: (name: string) => invoke<PartCard | null>("part_card", { name }),
+
+  exportTools: () => invoke<ExportTools>("export_tools"),
+  /** Build an export; returns a job id. */
+  exportBuild: (job: ExportJob) => invoke<string>("export_build", { job }),
+  /** The built file's bytes (raw, not JSON). */
+  exportBytes: (id: string) => invoke<ArrayBuffer>("export_bytes", { id }),
+  /** Save dialog, then copy the built file there. Null if cancelled. */
+  exportSave: (id: string, name: string) => invoke<string | null>("export_save", { id, name }),
 };
+
+/** Today's local date as YYYY-MM-DD (Rust has no time zone database). */
+export function localToday(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

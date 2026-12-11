@@ -9,6 +9,12 @@ pub struct FrontInfo {
     pub tags: Vec<String>,
     pub workspace: Option<String>,
     pub due: Option<String>,
+    /// `date: 2026-12-11` (daily logs).
+    pub date: Option<String>,
+    /// `type: part` marks a component card.
+    pub kind: Option<String>,
+    /// `part: LM358`, the name `[[part:LM358]]` finds.
+    pub part: Option<String>,
 }
 
 impl FrontInfo {
@@ -51,6 +57,9 @@ impl FrontInfo {
             tags,
             workspace: text("workspace"),
             due: text("due"),
+            date: text("date"),
+            kind: text("type"),
+            part: text("part"),
         }
     }
 }

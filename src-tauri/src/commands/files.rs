@@ -41,7 +41,7 @@ pub fn check_name(name: &str) -> AppResult<String> {
     Ok(n.to_string())
 }
 
-fn ensure_free(path: &Path) -> AppResult<()> {
+pub fn ensure_free(path: &Path) -> AppResult<()> {
     if path.exists() {
         return Err(AppError::Other(format!(
             "something called \"{}\" is already there",

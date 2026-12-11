@@ -8,7 +8,8 @@ workspace: Internship
 
 A flow cell runs a TCL script (tclsh, or Vivado in batch mode when it is
 installed). Its log opens in the log viewer; reports written to
-`$env(TANSU_OUT)` are collected below it.
+`$env(TANSU_OUT)` are collected below it. Timing terms follow [@bhasker2009];
+the clock-crossing checks follow [@cummings2008; @weste2010].
 
 ```flow {#c-91a1}
 set out $env(TANSU_OUT)

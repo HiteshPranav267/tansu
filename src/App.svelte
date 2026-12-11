@@ -12,6 +12,8 @@
   import RightPanel from "./lib/components/panels/RightPanel.svelte";
   import Palette from "./lib/components/Palette.svelte";
   import Dialog from "./lib/components/Dialog.svelte";
+  import TemplatePicker from "./lib/components/TemplatePicker.svelte";
+  import ExportDialog from "./lib/components/ExportDialog.svelte";
   import ContextMenu from "./lib/components/ContextMenu.svelte";
   import { newNotebook } from "./lib/stores/fileops";
 
@@ -33,7 +35,7 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    if (!e.ctrlKey || e.altKey || app.dialog) return;
+    if (!e.ctrlKey || e.altKey || app.dialog || app.templateFolder || app.exportReq) return;
     const k = e.key.toLowerCase();
     if (e.shiftKey) {
       if (k !== "f") return;
@@ -45,6 +47,7 @@
     else if (k === "o") app.openVault();
     else if (k === "n" && app.tree) newNotebook();
     else if (k === "s") app.session?.save();
+    else if (k === "p" && app.session) app.exportReq = { paths: [app.session.path] };
     else if (k === "e") app.split = !app.split;
     else if (k === ".") app.focusMode = !app.focusMode;
     else return;
@@ -90,6 +93,8 @@
 
 {#if app.paletteOpen}<Palette />{/if}
 <Dialog />
+<TemplatePicker />
+<ExportDialog />
 <ContextMenu />
 
 <style>

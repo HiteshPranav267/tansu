@@ -11,6 +11,10 @@ import ParamControl from "../components/builtin/ParamControl.svelte";
 import ParamRef from "../components/builtin/ParamRef.svelte";
 import type { NotebookSession } from "../stores/session.svelte";
 import { hideLibCard, showLibCard } from "./libcard";
+import { hideHoverCard, partPath, showCiteCard, showPartCard } from "./hovercards";
+import { app } from "../stores/app.svelte";
+
+const PART = '.embed-chip[data-kind="part"]';
 
 export interface EmbedParams {
   html: string; // only used to know when to re-scan
@@ -56,16 +60,33 @@ export function embeds(node: HTMLElement, params: EmbedParams) {
     });
   }
 
-  // Library hover cards, delegated: one listener for the whole cell.
+  // Hover cards (library, citations, parts), delegated: one listener per cell.
   const over = (e: MouseEvent) => {
-    const ref = (e.target as HTMLElement).closest<HTMLElement>(".libref:not(.is-param)");
+    const t = e.target as HTMLElement;
+    const ref = t.closest<HTMLElement>(".libref:not(.is-param)");
     if (ref) void showLibCard(ref);
+    const cite = t.closest<HTMLElement>(".cite");
+    if (cite) showCiteCard(cite);
+    const part = t.closest<HTMLElement>(PART);
+    if (part) showPartCard(part);
   };
   const out = (e: MouseEvent) => {
-    if ((e.target as HTMLElement).closest(".libref")) hideLibCard();
+    const t = e.target as HTMLElement;
+    if (t.closest(".libref")) hideLibCard();
+    if (t.closest(`.cite, ${PART}`)) hideHoverCard();
+  };
+  // A part chip opens its component card notebook.
+  const click = async (e: MouseEvent) => {
+    const part = (e.target as HTMLElement).closest<HTMLElement>(PART);
+    if (!part) return;
+    e.stopPropagation();
+    hideHoverCard();
+    const path = await partPath(part.dataset.src ?? "");
+    if (path) await app.selectNotebook(path);
   };
   node.addEventListener("mouseover", over);
   node.addEventListener("mouseout", out);
+  node.addEventListener("click", click);
 
   scan(params);
   return {
@@ -75,8 +96,10 @@ export function embeds(node: HTMLElement, params: EmbedParams) {
     destroy() {
       clear();
       hideLibCard();
+      hideHoverCard();
       node.removeEventListener("mouseover", over);
       node.removeEventListener("mouseout", out);
+      node.removeEventListener("click", click);
     },
   };
 }

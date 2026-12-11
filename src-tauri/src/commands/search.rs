@@ -44,6 +44,10 @@ pub struct NoteSummary {
     pub workspace: String,
     pub tags: Vec<String>,
     pub headings: Vec<Heading>,
+    /// `date:` in the front matter (daily logs).
+    pub date: Option<String>,
+    /// Template it was made from (`daily-log`).
+    pub template: Option<String>,
 }
 
 /// Titles and headings of every notebook, for the command palette.
@@ -60,6 +64,8 @@ pub fn list_notes(state: State<'_, AppState>) -> AppResult<Vec<NoteSummary>> {
                 workspace: n.workspace.clone(),
                 tags: n.tags.clone(),
                 headings: n.headings.clone(),
+                date: n.date.clone(),
+                template: n.template.clone(),
             })
             .collect();
         v.sort_by(|a, b| a.path.cmp(&b.path));

@@ -27,18 +27,8 @@ export function newNotebook(folder: string | null = app.currentFolder()) {
     app.error = "Create a workspace folder first.";
     return;
   }
-  app.dialog = {
-    kind: "prompt",
-    title: `New notebook in ${folder}`,
-    label: "Name",
-    value: "",
-    ok: "Create",
-    run: async (name) => {
-      const path = await api.createNotebook(folder, name);
-      await app.refreshTree();
-      await app.selectNotebook(path);
-    },
-  };
+  // The picker offers "Blank" plus the templates (Weekly Report, Daily Log, ...).
+  app.templateFolder = folder;
 }
 
 export function newFolder(parent: string | null = app.activeWorkspace) {

@@ -2,6 +2,7 @@
 //   [[Week 02 Report]]  [[MSc/DSP/Lecture 05#Z-transform|lecture]]  → notebook link
 //   [[pdf:assets/x.pdf#page=4]]  [[csv:…]]  [[vcd:…]]  [[log:…]] …   → embed chip
 //   @due(2027-02-14)                                                → due chip
+//   [@weste2010]  [@weste2010; @kahng2011]                          → citation (references.bib)
 
 import type { MarkdownIt, StateInline } from "markdown-it";
 import { escapeHtml } from "./env";
@@ -23,6 +24,21 @@ function wikilink(state: StateInline, silent: boolean): boolean {
     token.content = inner;
   }
   state.pos = end + 2;
+  return true;
+}
+
+// [@key] or [@a; @b]: keys of entries in the vault's references.bib.
+const CITE = /^\[(@[\w:.-]+(?:\s*;\s*@[\w:.-]+)*)\]/;
+
+function citation(state: StateInline, silent: boolean): boolean {
+  if (state.src.charCodeAt(state.pos) !== 0x5b /* [ */) return false;
+  const m = state.src.slice(state.pos).match(CITE);
+  if (!m) return false;
+  if (!silent) {
+    const token = state.push("cite", "", 0);
+    token.content = m[1].split(";").map((k) => k.trim().slice(1)).join(",");
+  }
+  state.pos += m[0].length;
   return true;
 }
 
@@ -75,6 +91,7 @@ function dueLabel(iso: string): { text: string; overdue: boolean } {
 
 export function linksPlugin(md: MarkdownIt) {
   md.inline.ruler.before("link", "wikilink", wikilink);
+  md.inline.ruler.before("link", "cite", citation);
   md.inline.ruler.before("text", "due", dueChip);
   md.inline.ruler.before("text", "mustache", mustache);
   md.renderer.rules.wikilink = (tokens, i) => {
@@ -95,6 +112,12 @@ export function linksPlugin(md: MarkdownIt) {
     `<span class="param-inline" data-param="${escapeHtml(tokens[i].content)}">${escapeHtml(tokens[i].content)}</span>`;
   md.renderer.rules.libref = (tokens, i) =>
     `<span class="libref" data-key="${escapeHtml(tokens[i].content)}">${escapeHtml(tokens[i].content)}</span>`;
+
+  md.renderer.rules.cite = (tokens, i) => {
+    const keys = tokens[i].content.split(",");
+    const label = keys.map((k) => `<span class="cite-key">${escapeHtml(k)}</span>`).join("; ");
+    return `<span class="cite" data-keys="${escapeHtml(keys.join(","))}">[${label}]</span>`;
+  };
 
   md.renderer.rules.due = (tokens, i) => {
     const { text, overdue } = dueLabel(tokens[i].content);

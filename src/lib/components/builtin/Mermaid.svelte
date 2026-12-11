@@ -3,60 +3,31 @@
   // loaded the first time a diagram is shown, not at startup.
   import { app } from "../../stores/app.svelte";
   import { palette } from "../../render/colors";
+  import { mermaidSvg } from "../../render/diagrams";
 
   let { source }: { source: string } = $props();
 
   let svg = $state("");
   let error = $state<string | null>(null);
-  let seq = 0;
-  let lastTheme = "";
-
-  async function render(src: string, theme: string) {
-    const { default: mermaid } = await import("mermaid");
-    if (theme !== lastTheme) {
-      const p = palette();
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: "base",
-        fontFamily: p.fontBody,
-        themeVariables: {
-          background: p.surface,
-          primaryColor: p.surface,
-          primaryBorderColor: p.ink,
-          primaryTextColor: p.ink,
-          secondaryColor: p.inset,
-          tertiaryColor: p.paper,
-          lineColor: p.ink,
-          textColor: p.ink,
-          noteBkgColor: p.accentSoft,
-          noteBorderColor: p.accent,
-          fontSize: "14px",
-        },
-      });
-      lastTheme = theme;
-    }
-    const id = `mmd-${crypto.randomUUID().slice(0, 8)}-${seq++}`;
+  async function render(src: string) {
     try {
-      const out = await mermaid.render(id, src);
-      svg = out.svg;
+      svg = await mermaidSvg(src, palette());
       error = null;
     } catch (e) {
-      error = String((e as Error)?.message ?? e).split("\n").slice(0, 3).join("\n");
-      document.getElementById(`d${id}`)?.remove(); // Mermaid leaves a temp node on errors
+      error = (e as Error).message;
     }
   }
 
   // Re-render while typing (after a short pause) and when the theme changes.
   $effect(() => {
     const src = source;
-    const theme = app.theme;
+    void app.theme; // re-draw in the new colours
     if (!src.trim()) {
       svg = "";
       error = null;
       return;
     }
-    const t = setTimeout(() => render(src, theme), 200);
+    const t = setTimeout(() => render(src), 200);
     return () => clearTimeout(t);
   });
 </script>
