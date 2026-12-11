@@ -5,8 +5,10 @@ mod clock;
 mod commands;
 mod error;
 mod fsutil;
+mod index;
 mod notebook;
 mod protocol;
+mod services;
 mod settings;
 mod snapshots;
 mod state;
@@ -26,6 +28,7 @@ pub fn run() {
             // e.g. %APPDATA%\dev.tansu.notebook
             let data_dir = app.path().app_data_dir()?;
             app.manage(AppState::new(data_dir));
+            services::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -41,6 +44,17 @@ pub fn run() {
             commands::notebook::restore_snapshot,
             commands::assets::save_asset_bytes,
             commands::assets::import_asset_files,
+            commands::search::search,
+            commands::search::list_notes,
+            commands::search::backlinks,
+            commands::search::resolve_link,
+            commands::search::list_tags,
+            commands::search::rebuild_index,
+            commands::files::create_notebook,
+            commands::files::create_folder,
+            commands::files::rename_item,
+            commands::files::move_item,
+            commands::files::list_folders,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tansu");

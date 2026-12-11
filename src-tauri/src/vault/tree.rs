@@ -132,6 +132,23 @@ fn scan_folder(root: &Path, dir: &Path) -> AppResult<Vec<TreeNode>> {
     Ok(nodes)
 }
 
+/// Every notebook path in the tree, flattened.
+pub fn list_notebooks(tree: &VaultTree) -> Vec<String> {
+    fn walk(nodes: &[TreeNode], out: &mut Vec<String>) {
+        for n in nodes {
+            match n {
+                TreeNode::Notebook { path, .. } => out.push(path.clone()),
+                TreeNode::Folder { children, .. } => walk(children, out),
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for ws in &tree.workspaces {
+        walk(&ws.children, &mut out);
+    }
+    out
+}
+
 fn is_hidden(name: &str) -> bool {
     name.starts_with('.')
 }

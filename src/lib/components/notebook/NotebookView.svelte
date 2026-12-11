@@ -115,7 +115,7 @@
     flex: 1;
     overflow: auto;
     min-height: 0;
-    padding: 40px 32px 160px;
+    padding: 40px 64px 160px; /* room for the 56px cell gutters on both sides */
   }
   .page {
     max-width: 780px;

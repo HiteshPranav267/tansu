@@ -25,7 +25,7 @@
     const wiki = el.closest<HTMLElement>("a.wikilink");
     if (wiki) {
       e.preventDefault();
-      app.followLink(wiki.dataset.target ?? "", session.path);
+      app.followLink(wiki.dataset.target ?? "", session.path, wiki.dataset.heading ?? null);
       return;
     }
     if (el.closest("a")) {

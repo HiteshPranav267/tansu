@@ -312,6 +312,18 @@ export class NotebookSession {
     if (this.saveState !== "saved") await this.save();
   }
 
+  /** The file changed on disk (watcher): reload if we have no unsaved edits. */
+  async checkDisk() {
+    try {
+      const disk = await api.openNotebook(this.path);
+      if (disk.hash === this.hash) return; // our own save
+      if (this.saveState === "saved") this.load(disk);
+      else this.conflict = true;
+    } catch (e) {
+      this.onError(`This notebook was moved or deleted outside Tansu. ${String(e)}`);
+    }
+  }
+
   /** Conflict: throw away local edits and load the disk version. */
   async reloadFromDisk() {
     this.load(await api.openNotebook(this.path));

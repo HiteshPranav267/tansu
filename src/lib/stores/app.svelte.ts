@@ -4,12 +4,24 @@
 // it re-renders when it changes. Because this file ends in `.svelte.ts`, Svelte
 // lets us use these "runes" outside a component and share one object everywhere.
 
-import { api, type AppInfo, type Theme, type VaultTree } from "../api";
+import { listen } from "@tauri-apps/api/event";
+import { api, type AppInfo, type NoteSummary, type Theme, type VaultTree } from "../api";
 import { NotebookSession } from "./session.svelte";
-import { allFolderPaths, allNotebooks } from "../tree";
+import { allFolderPaths } from "../tree";
 import { slugify } from "../render/markdown";
 
 export type RailView = "vault" | "search" | "tasks" | "review" | "graph" | "settings";
+export type RightTab = "outline" | "backlinks" | "properties";
+
+export type Dialog =
+  | { kind: "prompt"; title: string; label: string; value: string; ok: string; run: (v: string) => Promise<void> }
+  | { kind: "pick"; title: string; options: string[]; ok: string; run: (v: string) => Promise<void> };
+
+export interface MenuItem {
+  label: string;
+  run: () => void | Promise<void>;
+}
+export type Menu = { x: number; y: number; items: MenuItem[] };
 
 class AppStore {
   info = $state<AppInfo | null>(null);
@@ -19,7 +31,13 @@ class AppStore {
 
   railView = $state<RailView>("vault");
   sidebarOpen = $state(true);
+  rightOpen = $state(false);
+  rightTab = $state<RightTab>("outline");
+  paletteOpen = $state(false);
+  focusMode = $state(false);
   theme = $state<Theme>("light");
+  dialog = $state<Dialog | null>(null);
+  menu = $state<Menu | null>(null);
 
   activeWorkspace = $state<string | null>(null);
   expanded = $state<Set<string>>(new Set());
@@ -28,29 +46,72 @@ class AppStore {
   /** Show the live preview next to the editor of the active text cell. */
   split = $state(false);
 
+  /** Search index state; `indexVersion` ticks whenever it changes. */
+  indexReady = $state(false);
+  indexVersion = $state(0);
+  notes = $state<NoteSummary[]>([]);
+
   async init() {
     try {
       this.info = await api.getAppInfo();
       this.setTheme(this.info.theme, false);
-      if (this.info.vaultPath) await this.loadTree();
+      if (this.info.vaultPath) this.applyTree(await api.getVaultTree());
     } catch (e) {
       this.error = String(e);
     } finally {
       this.loading = false;
     }
+    await listen("index-ready", () => this.onIndexChanged(true));
+    await listen<string>("index-error", (e) => (this.error = `Search index: ${e.payload}`));
+    await listen<{ paths: string[]; tree: boolean }>("vault-changed", (e) => this.onVaultChanged(e.payload));
+    // The index may have finished before we started listening.
+    this.onIndexChanged(false);
   }
 
-  async loadTree() {
-    this.applyTree(await api.getVaultTree());
+  private async onIndexChanged(force: boolean) {
+    try {
+      this.notes = await api.listNotes();
+      this.indexReady = true;
+      this.indexVersion++;
+    } catch {
+      if (force) this.indexReady = false; // still building
+    }
+  }
+
+  private async onVaultChanged(change: { paths: string[]; tree: boolean }) {
+    if (change.tree) await this.refreshTree();
+    if (this.session && change.paths.includes(this.session.path)) await this.session.checkDisk();
+    await this.onIndexChanged(false);
+  }
+
+  /** Reload the tree but keep what's open and expanded. */
+  async refreshTree() {
+    if (!this.info?.vaultPath) return;
+    try {
+      const tree = await api.getVaultTree();
+      const before = this.tree ? new Set(this.tree.workspaces.flatMap((w) => allFolderPaths(w.children))) : new Set();
+      const next = new Set(this.expanded);
+      for (const f of tree.workspaces.flatMap((w) => allFolderPaths(w.children))) if (!before.has(f)) next.add(f);
+      this.tree = tree;
+      this.expanded = next;
+      if (!tree.workspaces.some((w) => w.name === this.activeWorkspace)) {
+        this.activeWorkspace = tree.workspaces[0]?.name ?? null;
+      }
+    } catch (e) {
+      this.error = String(e);
+    }
   }
 
   async openVault() {
     try {
+      await this.session?.flush();
       const tree = await api.pickVault();
       if (tree) {
         this.applyTree(tree);
         this.info = await api.getAppInfo();
         this.railView = "vault";
+        this.indexReady = false;
+        this.notes = [];
       }
     } catch (e) {
       this.error = String(e);
@@ -63,6 +124,8 @@ class AppStore {
     this.tree = null;
     this.session = null;
     this.selectedPath = null;
+    this.notes = [];
+    this.indexReady = false;
     this.info = await api.getAppInfo();
   }
 
@@ -86,52 +149,48 @@ class AppStore {
     this.expanded = next;
   }
 
-  async selectNotebook(path: string) {
-    if (this.session?.path === path) return;
-    try {
-      await this.session?.flush();
-    } catch (e) {
-      this.error = String(e);
-      return; // keep the current notebook open rather than lose edits
+  async selectNotebook(path: string, heading?: string | null) {
+    if (this.session?.path !== path) {
+      try {
+        await this.session?.flush();
+      } catch (e) {
+        this.error = String(e);
+        return; // keep the current notebook open rather than lose edits
+      }
+      this.selectedPath = path;
+      this.activeWorkspace = path.split("/")[0];
+      try {
+        const opened = await api.openNotebook(path);
+        this.session = new NotebookSession(opened, (msg) => (this.error = msg));
+        this.error = null;
+      } catch (e) {
+        this.session = null;
+        this.error = String(e);
+        return;
+      }
     }
-    this.selectedPath = path;
-    try {
-      const opened = await api.openNotebook(path);
-      this.session = new NotebookSession(opened, (msg) => (this.error = msg));
-      this.error = null;
-    } catch (e) {
-      this.session = null;
-      this.error = String(e);
-    }
+    if (heading) this.scrollToHeading(heading);
   }
 
-  /**
-   * Open the notebook a `[[link]]` points at. Matches, in order: full vault path,
-   * a path ending with the target, or the notebook name. Prefers the current workspace.
-   */
-  async followLink(target: string, from: string) {
-    if (!this.tree) return;
-    const [ref, heading] = target.split("#", 2);
-    const want = ref.trim().toLowerCase();
-    const strip = (p: string) => p.replace(/\.tansu$|\.md$/i, "").toLowerCase();
-    const all = allNotebooks(this.tree);
-    const ws = from.split("/")[0];
-    const hits = all.filter((n) => {
-      const p = strip(n.path);
-      return p === want || p.endsWith(`/${want}`) || n.name.toLowerCase() === want;
-    });
-    hits.sort((a, b) => Number(b.path.startsWith(`${ws}/`)) - Number(a.path.startsWith(`${ws}/`)));
-    const hit = hits[0];
-    if (!hit) {
-      this.error = `No notebook called "${ref}" in this vault.`;
-      return;
-    }
-    this.activeWorkspace = hit.path.split("/")[0];
-    await this.selectNotebook(hit.path);
-    if (heading) {
-      requestAnimationFrame(() =>
-        document.getElementById(slugify(heading))?.scrollIntoView({ block: "start", behavior: "smooth" }),
-      );
+  scrollToHeading(heading: string) {
+    const id = slugify(heading);
+    // Wait two frames so a freshly opened notebook has rendered.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" })),
+    );
+  }
+
+  /** Open the notebook a `[[link]]` points at (resolved by Rust, same rules as backlinks). */
+  async followLink(target: string, from: string, heading: string | null = null) {
+    try {
+      const path = await api.resolveLink(target, from);
+      if (!path) {
+        this.error = `No notebook called "${target}" in this vault.`;
+        return;
+      }
+      await this.selectNotebook(path, heading);
+    } catch (e) {
+      this.error = String(e);
     }
   }
 
@@ -147,6 +206,15 @@ class AppStore {
       this.railView = view;
       this.sidebarOpen = true;
     }
+  }
+
+  /** The folder new notebooks go into: the open notebook's folder, else the workspace. */
+  currentFolder(): string | null {
+    if (this.session) {
+      const parts = this.session.path.split("/");
+      return parts.slice(0, -1).join("/") || null;
+    }
+    return this.activeWorkspace;
   }
 }
 

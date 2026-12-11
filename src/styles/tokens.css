@@ -48,6 +48,7 @@
   --trace-active: #bc002d;
 
   --shadow-popover: 0 1px 2px rgba(28, 28, 28, 0.08);
+  --scrim: rgba(28, 28, 28, 0.18);   /* behind palette and dialogs */
 
   /* Code syntax */
   --syn-keyword: #3b4a8c;
@@ -97,6 +98,7 @@
   --trace-active: #5cc8ff;
 
   --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(3, 8, 14, 0.55);
 
   --syn-keyword: #5cc8ff;
   --syn-string: #7cffb2;

@@ -2,5 +2,7 @@
 
 pub mod app;
 pub mod assets;
+pub mod files;
 pub mod notebook;
+pub mod search;
 pub mod vault;

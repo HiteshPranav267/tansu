@@ -31,6 +31,35 @@ export interface VaultTree {
   workspaces: Workspace[];
 }
 
+export interface SearchHit {
+  path: string;
+  title: string;
+  workspace: string;
+  snippet: string; // HTML, matches wrapped in <b>, text already escaped
+  score: number;
+}
+
+export interface Heading {
+  level: number;
+  text: string;
+  slug: string;
+}
+
+export interface NoteSummary {
+  path: string;
+  name: string;
+  title: string;
+  workspace: string;
+  tags: string[];
+  headings: Heading[];
+}
+
+export interface Backlink {
+  path: string;
+  title: string;
+  context: string;
+}
+
 export const api = {
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
@@ -52,4 +81,18 @@ export const api = {
     }),
   importAssetFiles: (notebook: string, files: string[]) =>
     invoke<string[]>("import_asset_files", { notebook, files }),
+
+  search: (query: string, tag: string | null = null, limit = 30) =>
+    invoke<SearchHit[]>("search", { query, tag, limit }),
+  listNotes: () => invoke<NoteSummary[]>("list_notes"),
+  backlinks: (path: string) => invoke<Backlink[]>("backlinks", { path }),
+  resolveLink: (target: string, from: string) => invoke<string | null>("resolve_link", { target, from }),
+  listTags: () => invoke<[string, number][]>("list_tags"),
+  rebuildIndex: () => invoke<void>("rebuild_index"),
+
+  createNotebook: (folder: string, name: string) => invoke<string>("create_notebook", { folder, name }),
+  createFolder: (parent: string, name: string) => invoke<string>("create_folder", { parent, name }),
+  renameItem: (path: string, newName: string) => invoke<string>("rename_item", { path, newName }),
+  moveItem: (path: string, destFolder: string) => invoke<string>("move_item", { path, destFolder }),
+  listFolders: () => invoke<string[]>("list_folders"),
 };

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PanelLeft, Search } from "@lucide/svelte";
+  import { PanelLeft, PanelRight, Search } from "@lucide/svelte";
   import { app } from "../stores/app.svelte";
 
   // VAULT / WORKSPACE / FOLDER / NOTEBOOK, from the selected notebook's path.
@@ -36,7 +36,7 @@
     {/each}
   </nav>
 
-  <button class="palette" onclick={() => app.showRail("search")} title="Command palette (Ctrl+K)">
+  <button class="palette" onclick={() => (app.paletteOpen = true)} title="Command palette (Ctrl+K)">
     <Search size={13} strokeWidth={1.5} />
     <kbd>Ctrl K</kbd>
     <span>Search or run command…</span>
@@ -45,6 +45,15 @@
   <div class="status label">
     <span title="No kernel running">Kernel —</span>
     <span title="Vault history arrives in phase 10">Git —</span>
+    <button
+      class="icon"
+      class:on={app.rightOpen}
+      title="Outline and backlinks (Ctrl+J)"
+      aria-label="Toggle right panel"
+      onclick={() => (app.rightOpen = !app.rightOpen)}
+    >
+      <PanelRight size={16} strokeWidth={1.5} />
+    </button>
   </div>
 </header>
 
@@ -100,6 +109,9 @@
   .icon:hover {
     color: var(--ink);
   }
+  .icon.on {
+    color: var(--accent);
+  }
 
   .crumbs {
     display: flex;
@@ -129,7 +141,7 @@
   }
 
   .palette {
-    width: min(380px, 30vw);
+    width: min(380px, 34cqi); /* cqi: % of the main area's width, not the window's */
     height: 26px;
     display: flex;
     align-items: center;
@@ -154,8 +166,20 @@
     border-radius: var(--radius);
   }
 
+  /* Narrow main area (both side panels open): drop the placeholders first. */
+  @container main (max-width: 860px) {
+    .topbar {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+    .status span,
+    kbd {
+      display: none;
+    }
+  }
+
   .status {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 16px;
     white-space: nowrap;

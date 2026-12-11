@@ -1,13 +1,14 @@
 <script lang="ts">
   // Sidebar: shows the panel for the active rail view.
-  import { FolderOpen } from "@lucide/svelte";
+  import { FolderOpen, FilePlus, FolderPlus } from "@lucide/svelte";
+  import { newFolder, newNotebook } from "../stores/fileops";
+  import SearchPanel from "./panels/SearchPanel.svelte";
   import { app } from "../stores/app.svelte";
   import FileTree from "./FileTree.svelte";
   import SettingsPanel from "./SettingsPanel.svelte";
 
   // Which later phase builds each view not done yet.
   const upcoming: Record<string, { title: string; phase: number; note: string }> = {
-    search: { title: "Search", phase: 2, note: "Full-text search across every notebook." },
     tasks: { title: "Tasks", phase: 6, note: "Every open task in the vault, by due date." },
     review: { title: "Review", phase: 7, note: "Flashcards due today and the review bench." },
     graph: { title: "Graph", phase: 10, note: "Links between notebooks, drawn like a PCB." },
@@ -19,7 +20,19 @@
 
 <aside class="sidebar">
   {#if app.railView === "vault"}
-    <header class="head"><span class="label">Vault</span></header>
+    <header class="head">
+      <span class="label">Vault</span>
+      {#if app.tree}
+        <span class="actions">
+          <button title="New notebook (Ctrl+N)" aria-label="New notebook" onclick={() => newNotebook(app.activeWorkspace)}>
+            <FilePlus size={15} strokeWidth={1.5} />
+          </button>
+          <button title="New folder" aria-label="New folder" onclick={() => newFolder(app.activeWorkspace)}>
+            <FolderPlus size={15} strokeWidth={1.5} />
+          </button>
+        </span>
+      {/if}
+    </header>
 
     {#if app.tree}
       <div class="switcher" role="tablist" aria-label="Workspaces">
@@ -52,6 +65,9 @@
         </button>
       </div>
     {/if}
+  {:else if app.railView === "search"}
+    <header class="head"><span class="label">Search</span></header>
+    <div class="scroll"><SearchPanel /></div>
   {:else if app.railView === "settings"}
     <header class="head"><span class="label">Settings</span></header>
     <div class="scroll"><SettingsPanel /></div>
@@ -82,6 +98,23 @@
     padding: 0 14px;
     border-bottom: 1px solid var(--hairline);
     flex: none;
+  }
+
+  .actions {
+    margin-left: auto;
+    display: flex;
+    gap: 2px;
+  }
+  .actions button {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+    border-radius: var(--radius);
+  }
+  .actions button:hover {
+    color: var(--accent);
   }
 
   .switcher {

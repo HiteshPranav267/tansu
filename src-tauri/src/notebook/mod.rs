@@ -13,6 +13,6 @@ mod serialize;
 mod tests;
 
 pub use front::FrontInfo;
-pub use model::Document;
+pub use model::{Cell, Document};
 pub use parse::{parse_markdown_file, parse_notebook};
 pub use serialize::serialize;

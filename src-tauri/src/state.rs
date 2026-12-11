@@ -4,12 +4,17 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
 use crate::error::{AppError, AppResult};
+use crate::index::VaultIndex;
 use crate::settings::{self, Settings};
 
 pub struct AppState {
     // A `Mutex` lets several commands share this safely: only one can hold
     // the lock at a time. Never hold it across an `.await`.
     inner: Mutex<Inner>,
+    /// Titles, links and the search index. `None` while it is being built.
+    pub index: Mutex<Option<VaultIndex>>,
+    /// Watches the vault folder; dropping it stops watching.
+    pub watcher: Mutex<Option<notify::RecommendedWatcher>>,
 }
 
 pub struct Inner {
@@ -38,6 +43,8 @@ impl AppState {
         });
 
         Self {
+            index: Mutex::new(None),
+            watcher: Mutex::new(None),
             inner: Mutex::new(Inner {
                 settings,
                 settings_path,

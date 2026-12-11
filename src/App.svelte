@@ -9,6 +9,11 @@
   import StatusBar from "./lib/components/StatusBar.svelte";
   import EmptyState from "./lib/components/EmptyState.svelte";
   import NotebookView from "./lib/components/notebook/NotebookView.svelte";
+  import RightPanel from "./lib/components/panels/RightPanel.svelte";
+  import Palette from "./lib/components/Palette.svelte";
+  import Dialog from "./lib/components/Dialog.svelte";
+  import ContextMenu from "./lib/components/ContextMenu.svelte";
+  import { newNotebook } from "./lib/stores/fileops";
 
   onMount(() => {
     app.init();
@@ -28,13 +33,20 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    if (!e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (!e.ctrlKey || e.altKey || app.dialog) return;
     const k = e.key.toLowerCase();
-    if (k === "b") app.sidebarOpen = !app.sidebarOpen;
+    if (e.shiftKey) {
+      if (k !== "f") return;
+      app.railView = "search";
+      app.sidebarOpen = true;
+    } else if (k === "k") app.paletteOpen = !app.paletteOpen;
+    else if (k === "b") app.sidebarOpen = !app.sidebarOpen;
+    else if (k === "j") app.rightOpen = !app.rightOpen;
     else if (k === "o") app.openVault();
-    else if (k === "k") app.showRail("search");
+    else if (k === "n" && app.tree) newNotebook();
     else if (k === "s") app.session?.save();
     else if (k === "e") app.split = !app.split;
+    else if (k === ".") app.focusMode = !app.focusMode;
     else return;
     e.preventDefault();
   }
@@ -42,10 +54,12 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="app">
+<div class="app" class:focus={app.focusMode}>
   <div class="body">
-    <Rail />
-    {#if app.sidebarOpen}<Sidebar />{/if}
+    {#if !app.focusMode}
+      <Rail />
+      {#if app.sidebarOpen}<Sidebar />{/if}
+    {/if}
 
     <main class="main">
       <TopBar />
@@ -69,9 +83,14 @@
         </div>
       {/if}
     </main>
+    {#if app.rightOpen && !app.focusMode && app.tree}<RightPanel />{/if}
   </div>
-  <StatusBar />
+  {#if !app.focusMode}<StatusBar />{/if}
 </div>
+
+{#if app.paletteOpen}<Palette />{/if}
+<Dialog />
+<ContextMenu />
 
 <style>
   .app {

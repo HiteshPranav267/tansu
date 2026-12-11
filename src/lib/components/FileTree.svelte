@@ -9,8 +9,28 @@
   import { app } from "../stores/app.svelte";
   import { subjectColour } from "../tree";
   import FileTree from "./FileTree.svelte";
+  import { moveItem, newFolder, newNotebook, renameItem } from "../stores/fileops";
 
   let { nodes, depth = 0 }: { nodes: TreeNode[]; depth?: number } = $props();
+
+  // Right-click: the actions for this row. Nothing here deletes.
+  function menu(e: MouseEvent, node: TreeNode) {
+    e.preventDefault();
+    const items =
+      node.kind === "folder"
+        ? [
+            { label: "New notebook here", run: () => newNotebook(node.path) },
+            { label: "New folder here", run: () => newFolder(node.path) },
+            { label: "Rename…", run: () => renameItem(node.path) },
+            { label: "Move to…", run: () => moveItem(node.path) },
+          ]
+        : [
+            { label: "Open", run: () => app.selectNotebook(node.path) },
+            { label: "Rename…", run: () => renameItem(node.path) },
+            { label: "Move to…", run: () => moveItem(node.path) },
+          ];
+    app.menu = { x: e.clientX, y: e.clientY, items };
+  }
 </script>
 
 <ul class="tree" class:root={depth === 0}>
@@ -22,6 +42,7 @@
           class="row folder"
           aria-expanded={open}
           onclick={() => app.toggleFolder(node.path)}
+          oncontextmenu={(e) => menu(e, node)}
         >
           <span class="chev" class:open><ChevronRight size={12} strokeWidth={1.5} /></span>
           {#if depth === 0}
@@ -37,6 +58,7 @@
           class="row notebook"
           class:selected={app.selectedPath === node.path}
           onclick={() => app.selectNotebook(node.path)}
+          oncontextmenu={(e) => menu(e, node)}
           title={node.path}
         >
           {#if node.format === "tansu"}

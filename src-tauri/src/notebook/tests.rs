@@ -1,6 +1,5 @@
 //! Round-trip tests: parse → serialize must give back identical text.
 
-use super::model::Cell;
 use super::*;
 
 fn round_trip(text: &str) {

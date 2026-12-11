@@ -35,16 +35,20 @@ pub async fn pick_vault(
         .map_err(|e| AppError::Other(e.to_string()))?;
 
     let tree = scan_vault(&root)?;
-    let mut inner = state.lock();
-    inner.vault = Some(root.clone());
-    inner.settings.vault_path = Some(root.display().to_string());
-    inner.save_settings()?;
+    {
+        let mut inner = state.lock();
+        inner.vault = Some(root.clone());
+        inner.settings.vault_path = Some(root.display().to_string());
+        inner.save_settings()?;
+    } // lock released here, before the services take it again
+    crate::services::start(&app);
     Ok(Some(tree))
 }
 
 /// Close the vault for this session and forget it in settings.
 #[tauri::command]
-pub fn close_vault(state: State<'_, AppState>) -> AppResult<()> {
+pub fn close_vault(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+    crate::services::stop(&app);
     let mut inner = state.lock();
     inner.vault = None;
     inner.settings.vault_path = None;
