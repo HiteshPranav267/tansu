@@ -119,6 +119,20 @@ export interface KernelStatus {
   label: string;
 }
 
+export interface VcdSignal {
+  name: string;
+  width: number;
+  kind: string;
+  changes: [number, string][];
+}
+
+export interface Vcd {
+  timescale: string;
+  end: number;
+  signals: VcdSignal[];
+  truncated: boolean;
+}
+
 export const api = {
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
@@ -166,4 +180,9 @@ export const api = {
   notebookKernels: (path: string) => invoke<KernelStatus[]>("notebook_kernels", { path }),
   loadOutputs: (path: string) => invoke<Record<string, CellResult>>("load_outputs", { path }),
   clearOutput: (path: string, cellId: string) => invoke<void>("clear_output", { path, cellId }),
+
+  /** Data files next to a notebook; `rel` like `assets/run1.csv` or `outputs/c-1-1.vcd`. */
+  readVcd: (notebook: string, rel: string) => invoke<Vcd>("read_vcd", { notebook, rel }),
+  readAssetText: (notebook: string, rel: string, maxBytes?: number) =>
+    invoke<string>("read_asset_text", { notebook, rel, maxBytes }),
 };

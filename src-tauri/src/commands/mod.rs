@@ -5,5 +5,6 @@ pub mod assets;
 pub mod engines;
 pub mod files;
 pub mod notebook;
+pub mod parsers;
 pub mod search;
 pub mod vault;

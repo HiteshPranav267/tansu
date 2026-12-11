@@ -38,6 +38,16 @@ fs_low = 8.0
 abs(f - fs_low)
 ```
 
+Measured alias frequencies from the bench, typed straight into a table cell:
+
+```table {#c-5a13}
+fs_hz,expected_hz,measured_hz
+50,5,5.0
+12,5,5.1
+8,3,2.9
+6,1,1.0
+```
+
 +++
 
 ## Tooling checks
@@ -56,4 +66,18 @@ ls
 ```tcl {#c-5a22}
 set fs 50.0
 puts [format "Ts = %.1f ms" [expr {1000.0 / $fs}]]
+```
+
+The same sampling grid in C++, compiled and run with g++:
+
+```cpp {#c-5a23}
+#include <cmath>
+#include <cstdio>
+#include <numbers>
+
+int main() {
+    const double f = 5.0, fs = 8.0;
+    for (int n = 0; n < 4; ++n)
+        std::printf("x[%d] = %+.3f\n", n, std::sin(2 * std::numbers::pi * f * n / fs));
+}
 ```

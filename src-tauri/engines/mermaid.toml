@@ -1,0 +1,6 @@
+# Drawn in the app (no external tool): flowcharts, state machines, sequences.
+id     = "mermaid"
+name   = "Mermaid diagrams"
+fences = ["mermaid"]
+kind   = "builtin"
+outputs = [{ type = "diagram" }]

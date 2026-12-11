@@ -1,0 +1,6 @@
+# Drawn in the app: CSV written inside the cell, as a sortable table + quick plot.
+id     = "table"
+name   = "Table (CSV)"
+fences = ["table", "csv"]
+kind   = "builtin"
+outputs = [{ type = "table" }]

@@ -5,8 +5,13 @@
   import type { Output } from "../../api";
   import { applyCarriageReturns, sanitizeHtml, stripAnsi } from "../../render/sanitize";
   import FileChip from "./FileChip.svelte";
+  import { viewers } from "../viewers/registry";
 
-  let { outputs, resolve }: { outputs: Output[]; resolve: (path: string) => string } = $props();
+  let {
+    outputs,
+    resolve,
+    notebook,
+  }: { outputs: Output[]; resolve: (path: string) => string; notebook: string } = $props();
 
   function latex(src: string): string {
     // Kernels send `$...$` or `$$...$$`; KaTeX wants the bare maths.
@@ -36,7 +41,12 @@
         {/if}
       </div>
     {:else if o.type === "file"}
-      <FileChip kind={o.kind} path={o.path} />
+      {@const Viewer = viewers[o.kind]}
+      {#if Viewer}
+        <Viewer {notebook} src={o.path} {resolve} />
+      {:else}
+        <FileChip kind={o.kind} path={o.path} />
+      {/if}
     {/if}
   {/each}
 </div>

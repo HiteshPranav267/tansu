@@ -4,6 +4,7 @@
   import type { NotebookSession } from "../../stores/session.svelte";
   import { app } from "../../stores/app.svelte";
   import CellEditor from "./CellEditor.svelte";
+  import { embeds } from "../../render/embeds";
 
   let {
     session,
@@ -16,6 +17,7 @@
 
   function onPreviewClick(e: MouseEvent) {
     const el = e.target as HTMLElement;
+    if (el.closest(".embed-host")) return; // viewers handle their own clicks
     const box = el.closest<HTMLInputElement>("input.task-box");
     if (box) {
       e.preventDefault();
@@ -43,12 +45,22 @@
     </div>
     {#if app.split}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="prose live" onclick={onPreviewClick}>{@html html}</div>
+      <div
+        class="prose live"
+        onclick={onPreviewClick}
+        use:embeds={{ html, notebook: session.path, resolve: session.resolveAsset }}
+      >
+        {@html html}
+      </div>
     {/if}
   </div>
 {:else}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="prose rendered" onclick={onPreviewClick}>
+  <div
+    class="prose rendered"
+    onclick={onPreviewClick}
+    use:embeds={{ html, notebook: session.path, resolve: session.resolveAsset }}
+  >
     {#if source.trim()}
       {@html html}
     {:else}

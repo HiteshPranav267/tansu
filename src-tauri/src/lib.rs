@@ -8,6 +8,7 @@ mod error;
 mod fsutil;
 mod index;
 mod notebook;
+mod parsers;
 mod protocol;
 mod services;
 mod settings;
@@ -65,6 +66,8 @@ pub fn run() {
             commands::engines::notebook_kernels,
             commands::engines::load_outputs,
             commands::engines::clear_output,
+            commands::parsers::read_vcd,
+            commands::parsers::read_asset_text,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Tansu")

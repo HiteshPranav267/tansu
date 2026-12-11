@@ -321,6 +321,21 @@ Each phase must end with a running app, passing checks, and a commit.
 | 8 | Lab & hardware: serial monitor with live plot, build & flash, scope/logic capture import with cursors, Touchstone + Smith chart, KiCad preview, 3D model viewer, pcap viewer. |
 | 9 | Domain toolkits: register map editor, number format converter, FSM designer, synthesis/timing report viewer, netlist schematic, filter designer, comms plots, converter/phasor/per-unit/load-flow/machine/battery calculators, device curves, instrument control (SCPI), quick PCB tools. |
 | 10 | `.ipynb` import/export, vault git history with diffs, graph view, workspace encryption, theme polish, installer build (`tauri build` → `.msi`). |
+| 11 | **iOS companion + local sync** (starts only after phase 10 is done), see 7a. |
+
+## 7a. iOS companion and local sync (phase 11)
+- **App:** Tauri 2 iOS target built from the same codebase (shared Svelte UI and Rust `.tansu` parser), with a phone layout.
+  It is a native installed app, not a web app; it is sideloaded with **SideStore** (free Apple ID, 7-day refresh).
+- **Build:** no Mac available, so a GitHub Actions macOS runner produces an unsigned `.ipa` as a build artifact;
+  SideStore re-signs it on install.
+- **Offline first:** the phone keeps a full copy of the vault and works with no network at all.
+  Read notebooks, create notebooks, edit text/markdown cells, view saved outputs. Runnable cells
+  show their last saved output with a "run on laptop" note (engines don't exist on iOS).
+- **Sync:** peer-to-peer over the local network only (same Wi-Fi or phone hotspot; no internet, no cloud).
+  The desktop app hosts the sync endpoint while open; the phone triggers sync manually. One-time pairing
+  with a code; traffic authenticated with the paired key. Per-file hash manifest with last-synced state:
+  changed on one side → copy across; changed on both → keep both (conflict copy), never overwrite.
+  The laptop vault is the master. SQLite/tantivy caches are rebuilt locally on each device, never synced.
 
 ## 8. Non-goals
-Multi-user, cloud sync service, mobile app, real-time collaboration, handwriting/tablet input.
+Multi-user, cloud sync service, real-time collaboration, handwriting/tablet input.

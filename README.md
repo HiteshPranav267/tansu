@@ -143,7 +143,7 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 - [x] **1** Notebook format, editor, maths, images
 - [x] **2** Search, command palette, links and backlinks
 - [x] **3** Runnable Python and shell cells
-- [ ] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF
+- [x] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF
 - [ ] **5** Templates, tasks, weekly reports, export
 - [ ] **6** Flashcards and daily review
 - [ ] **7** Jupyter import/export, history, graph view, installers

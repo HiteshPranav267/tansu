@@ -1,0 +1,6 @@
+# Drawn in the app: timing diagrams from WaveJSON.
+id     = "wavedrom"
+name   = "WaveDrom timing diagrams"
+fences = ["wavedrom"]
+kind   = "builtin"
+outputs = [{ type = "diagram" }]

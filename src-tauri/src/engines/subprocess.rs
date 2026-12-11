@@ -260,6 +260,13 @@ fn run_step(
 }
 
 fn send(streams: &Mutex<Streams>, ctx: &RunCtx, name: &str, text: String) {
+    // Tools print the temp file's full path (`C:\...\run\ab12\c-1\cell.sv:22`);
+    // show just `cell.sv:22`.
+    let dir = ctx.scratch.display().to_string();
+    let text = text
+        .replace(&format!("{dir}\\"), "")
+        .replace(&format!("{dir}/"), "")
+        .replace(&dir, ".");
     if streams
         .lock()
         .unwrap_or_else(|e| e.into_inner())

@@ -7,6 +7,7 @@
   import { engineFor } from "../../stores/runs.svelte";
   import CellEditor from "./CellEditor.svelte";
   import OutputArea from "../outputs/OutputArea.svelte";
+  import { builtins } from "../builtin/registry";
 
   let {
     session,
@@ -41,7 +42,15 @@
   const result = $derived(runs.results[id]);
   const outputs = $derived(running ? (runs.live[id] ?? []) : (result?.outputs ?? []));
   const missing = $derived(engine && (!engine.found || result?.status === "missing"));
-  const runnable = $derived(!!engine && session.format === "tansu");
+  const Builtin = $derived(engine?.kind === "builtin" ? builtins[engine.id] : undefined);
+  const runnable = $derived(!!engine && engine.kind !== "builtin" && session.format === "tansu");
+  const editing = $derived(session.activeUid === uid);
+
+  // Clicking the drawing opens its source, but not when using its own controls.
+  function onBuiltinClick(e: MouseEvent) {
+    if (editing || (e.target as HTMLElement).closest("button, a, input, select, th, canvas, label")) return;
+    session.activate(uid, "end");
+  }
 
   function duration(ms: number): string {
     return ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
@@ -95,16 +104,24 @@
     </div>
   {/if}
 
-  <CellEditor {session} {uid} doc={source} {lang} placeholder="Code" />
+  {#if !Builtin || editing}
+    <CellEditor {session} {uid} doc={source} {lang} placeholder="Code" />
+  {/if}
 
-  {#if missing && engine}
+  {#if Builtin}
+    <!-- Drawn in the app. Click the drawing to edit its source. -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="builtin" class:editing onclick={onBuiltinClick}>
+      <Builtin {source} />
+    </div>
+  {:else if missing && engine}
     <div class="missing" role="note">
       <p><span class="label">Engine not found</span> {engine.name} is not installed.</p>
       {#if engine.installHint}<p class="hint">{engine.installHint}</p>{/if}
       <p class="hint">Then open Settings → Engines and press Test.</p>
     </div>
   {:else if outputs.length}
-    <OutputArea {outputs} resolve={session.resolveAsset} />
+    <OutputArea {outputs} resolve={session.resolveAsset} notebook={session.path} />
   {/if}
 </div>
 
@@ -219,6 +236,15 @@
   }
   .alt {
     color: var(--text-muted);
+  }
+  .builtin {
+    padding: 12px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .builtin.editing {
+    border-top: 1px solid var(--hairline);
+    cursor: default;
   }
   .missing {
     padding: 10px 12px;

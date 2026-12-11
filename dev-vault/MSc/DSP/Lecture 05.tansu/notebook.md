@@ -56,3 +56,7 @@ Q: What does the ROC of a causal sequence look like? :: A: The outside of a circ
 Q: When is a causal LTI system BIBO stable in terms of poles? :: A: When all poles lie strictly inside the unit circle.
 
 See also the lab write-up in [[Internship/Week 03 Report]].
+
+The pairs sheet handed out in class:
+
+[[pdf:assets/z-pairs.pdf#page=1]]

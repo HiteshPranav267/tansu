@@ -124,6 +124,9 @@ const BUILTIN: &[(&str, &str)] = &[
     ("tectonic", include_str!("../../engines/tectonic.toml")),
     ("kicad-cli", include_str!("../../engines/kicad-cli.toml")),
     ("tshark", include_str!("../../engines/tshark.toml")),
+    ("mermaid", include_str!("../../engines/mermaid.toml")),
+    ("wavedrom", include_str!("../../engines/wavedrom.toml")),
+    ("table", include_str!("../../engines/table.toml")),
 ];
 
 pub fn parse(text: &str) -> Result<Manifest, String> {
@@ -204,12 +207,29 @@ pub fn split_args(line: &str) -> Vec<String> {
     out
 }
 
-/// Replace `{name}` placeholders inside one argument. Unknown names stay as
-/// they are (a tool may use braces itself). An argument that is exactly a
-/// placeholder whose value is empty is dropped, so `{attr.args}` can vanish.
+/// Replace `{name}` placeholders. Unknown names stay as they are (a tool may
+/// use braces itself). An argument that is exactly a placeholder with an empty
+/// value is dropped, and a `[ ... ]` group of arguments is dropped whole when
+/// any placeholder inside it is empty: `[ -s {attr.top} ]` disappears without `top`.
 pub fn expand(args: &[String], vars: &HashMap<String, String>) -> Vec<String> {
     let mut out = Vec::new();
-    for a in args {
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "[" {
+            let close = args[i..]
+                .iter()
+                .position(|a| a == "]")
+                .map(|p| p + i)
+                .unwrap_or(args.len());
+            let group = &args[i + 1..close];
+            if !group.iter().any(|a| uses_empty(a, vars)) {
+                out.extend(group.iter().map(|a| fill(a, vars)));
+            }
+            i = close + 1;
+            continue;
+        }
+        let a = &args[i];
+        i += 1;
         if let Some(name) = a.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
             if let Some(v) = vars.get(name) {
                 if !v.is_empty() {
@@ -218,24 +238,33 @@ pub fn expand(args: &[String], vars: &HashMap<String, String>) -> Vec<String> {
                 continue;
             }
         }
-        let mut s = String::new();
-        let mut rest = a.as_str();
-        while let Some(start) = rest.find('{') {
-            s.push_str(&rest[..start]);
-            let tail = &rest[start + 1..];
-            match tail.find('}') {
-                Some(end) if vars.contains_key(&tail[..end]) => {
-                    s.push_str(&vars[&tail[..end]]);
-                    rest = &tail[end + 1..];
-                }
-                _ => {
-                    s.push('{');
-                    rest = tail;
-                }
-            }
-        }
-        s.push_str(rest);
-        out.push(s);
+        out.push(fill(a, vars));
     }
     out
+}
+
+fn uses_empty(arg: &str, vars: &HashMap<String, String>) -> bool {
+    vars.iter()
+        .any(|(k, v)| v.is_empty() && arg.contains(&format!("{{{k}}}")))
+}
+
+fn fill(a: &str, vars: &HashMap<String, String>) -> String {
+    let mut s = String::new();
+    let mut rest = a;
+    while let Some(start) = rest.find('{') {
+        s.push_str(&rest[..start]);
+        let tail = &rest[start + 1..];
+        match tail.find('}') {
+            Some(end) if vars.contains_key(&tail[..end]) => {
+                s.push_str(&vars[&tail[..end]]);
+                rest = &tail[end + 1..];
+            }
+            _ => {
+                s.push('{');
+                rest = tail;
+            }
+        }
+    }
+    s.push_str(rest);
+    s
 }

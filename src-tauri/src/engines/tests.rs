@@ -41,6 +41,18 @@ fn expand_fills_known_placeholders_only() {
 }
 
 #[test]
+fn optional_groups_vanish_when_empty() {
+    let mut vars = HashMap::from([
+        ("attr.top".to_string(), String::new()),
+        ("file".to_string(), "f.sv".to_string()),
+    ]);
+    let args = split_args("iverilog [ -s {attr.top} ] {file}");
+    assert_eq!(expand(&args, &vars), vec!["iverilog", "f.sv"]);
+    vars.insert("attr.top".into(), "tb".into());
+    assert_eq!(expand(&args, &vars), vec!["iverilog", "-s", "tb", "f.sv"]);
+}
+
+#[test]
 fn every_builtin_manifest_parses() {
     let (all, problems) = load_all(None);
     assert!(problems.is_empty(), "{problems:?}");

@@ -72,11 +72,15 @@ export class Runs {
     if (this.running) return;
     while (this.queue.length) {
       const [id, ...rest] = this.queue;
+      // Mark it running before any await, so it is never "neither queued nor running".
+      this.running = id;
       this.queue = rest;
       const cell = this.codeCell(id);
-      if (!cell) continue;
+      if (!cell) {
+        this.running = null;
+        continue;
+      }
       const choice = await engineFor(cell.lang);
-      this.running = id;
       this.runningEngine = choice?.id ?? null;
       this.live = { ...this.live, [id]: [] };
       let result: CellResult;

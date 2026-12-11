@@ -46,3 +46,7 @@ puts "divider = [expr {round(double($clk_hz) / (16 * $baud))}]"
 | Loopback | 64 | 0 |
 
 Background maths for the filter on the RX line: [[MSc/DSP/Lecture 05#Z-transform]].
+
+Nightly regression this week:
+
+[[csv:assets/regression.csv]]
