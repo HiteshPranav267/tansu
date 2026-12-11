@@ -1,0 +1,13 @@
+# SymPy in the notebook's Python kernel: the last expression is shown as maths.
+id           = "sympy"
+name         = "SymPy (Jupyter)"
+fences       = ["sympy"]
+kind         = "jupyter"
+share        = "python"
+kernel       = "python3"
+python       = "python"
+cwd          = "notebook"
+detect       = "python -c \"import jupyter_client, ipykernel, sympy; print('sympy', sympy.__version__)\""
+install_hint = "Install SymPy and the Jupyter kernel: python -m pip install ipykernel sympy"
+timeout_s    = 0
+wrap         = "import tansu_helpers as _tansu; _tansu.sympy_cell({cell.json}, globals())"

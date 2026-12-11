@@ -6,6 +6,9 @@ import type { Component } from "svelte";
 import WaveformViewer from "./WaveformViewer.svelte";
 import CsvFile from "./CsvFile.svelte";
 import PdfFrame from "./PdfFrame.svelte";
+import LogFile from "./LogFile.svelte";
+import SpicePlot from "./SpicePlot.svelte";
+import InkSvg from "./InkSvg.svelte";
 
 export interface ViewerProps {
   notebook: string;
@@ -20,4 +23,9 @@ export const viewers: Record<string, Component<ViewerProps>> = {
   csv: CsvFile as unknown as Component<ViewerProps>,
   table: CsvFile as unknown as Component<ViewerProps>,
   pdf: PdfFrame as unknown as Component<ViewerProps>,
+  log: LogFile as unknown as Component<ViewerProps>,
+  report: LogFile as unknown as Component<ViewerProps>,
+  "spice-raw": SpicePlot as unknown as Component<ViewerProps>,
+  spice: SpicePlot as unknown as Component<ViewerProps>,
+  schematic: InkSvg as unknown as Component<ViewerProps>,
 };

@@ -8,4 +8,5 @@ cwd          = "notebook"
 detect       = "python -c \"import octave_kernel; print('octave_kernel', octave_kernel.__version__)\""
 install_hint = "Install Octave, then: python -m pip install octave_kernel"
 timeout_s    = 0
+param_line   = "{name} = {value};"
 priority     = 10

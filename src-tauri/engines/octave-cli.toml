@@ -8,4 +8,5 @@ cwd          = "notebook"
 detect       = "octave-cli --version"
 install_hint = "Install GNU Octave from octave.org and add octave-cli to PATH."
 timeout_s    = 300
+param_line   = "{name} = {value};"
 outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/*.png" }]

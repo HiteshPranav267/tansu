@@ -1,0 +1,13 @@
+# The same flow cell, run by Vivado in batch mode when Vivado is installed.
+id           = "flow-vivado"
+name         = "Flow (Vivado batch)"
+fences       = ["flow"]
+kind         = "subprocess"
+command      = "vivado -mode batch -nojournal -nolog -source {file}"
+file_ext     = ".tcl"
+cwd          = "notebook"
+detect       = "vivado -version"
+install_hint = "Install Vivado and add its bin folder to PATH."
+timeout_s    = 3600
+priority     = 10
+outputs      = [{ type = "log" }, { type = "log", glob = "{out}/*.rpt" }, { type = "log", glob = "{out}/*.log" }, { type = "table", glob = "{out}/*.csv" }]

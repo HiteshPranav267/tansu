@@ -93,6 +93,51 @@ export interface EngineChoice {
   installHint: string | null;
   commands: string[];
   alternatives: string[];
+  /** Text output is shown in the log viewer. */
+  log: boolean;
+  /** Engine whose kernel runs this one (`python` for sympy/plot cells). */
+  kernelId: string;
+}
+
+/** A notebook parameter sent with a run: value in SI, unit like "Ω". */
+export interface ParamValue {
+  name: string;
+  value: number | string | boolean;
+  unit?: string | null;
+}
+
+export interface CalcLine {
+  line: number;
+  name: string | null;
+  value: string | null;
+  error: string | null;
+}
+
+export interface LibEntry {
+  key: string;
+  kind: "constant" | "formula";
+  name: string | null;
+  description: string | null;
+  sourceText: string;
+  value: string | null;
+  args: string[];
+  error: string | null;
+  origin: "builtin" | "vault";
+}
+
+export interface RawVar {
+  name: string;
+  kind: string;
+  re: number[];
+  im: number[] | null;
+}
+
+export interface RawPlot {
+  title: string;
+  name: string;
+  complex: boolean;
+  points: number;
+  vars: RawVar[];
 }
 
 export interface Detection {
@@ -172,8 +217,14 @@ export const api = {
   listEngines: () => invoke<{ engines: EngineInfo[]; problems: string[] }>("list_engines"),
   testEngine: (id: string) => invoke<Detection>("test_engine", { id }),
   engineFor: (lang: string) => invoke<EngineChoice | null>("engine_for", { lang }),
-  runCell: (path: string, cellId: string, lang: string, source: string, attrs: [string, string][]) =>
-    invoke<CellResult>("run_cell", { path, cellId, lang, source, attrs }),
+  runCell: (
+    path: string,
+    cellId: string,
+    lang: string,
+    source: string,
+    attrs: [string, string][],
+    params: ParamValue[] = [],
+  ) => invoke<CellResult>("run_cell", { path, cellId, lang, source, attrs, params }),
   interruptCell: (path: string, cellId: string, engine: string | null) =>
     invoke<void>("interrupt_cell", { path, cellId, engine }),
   restartKernel: (path: string, engine: string) => invoke<boolean>("restart_kernel", { path, engine }),
@@ -185,4 +236,10 @@ export const api = {
   readVcd: (notebook: string, rel: string) => invoke<Vcd>("read_vcd", { notebook, rel }),
   readAssetText: (notebook: string, rel: string, maxBytes?: number) =>
     invoke<string>("read_asset_text", { notebook, rel, maxBytes }),
+  readSpiceRaw: (notebook: string, rel: string) => invoke<RawPlot[]>("read_spice_raw", { notebook, rel }),
+
+  calcEval: (source: string, params: ParamValue[]) => invoke<CalcLine[]>("calc_eval", { source, params }),
+  getLibrary: () => invoke<{ entries: LibEntry[]; problems: string[] }>("get_library"),
+  setParams: (path: string, values: Record<string, number | string | boolean>) =>
+    invoke<unknown>("set_params", { path, values }),
 };

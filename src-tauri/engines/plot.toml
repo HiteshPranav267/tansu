@@ -1,0 +1,15 @@
+# Plot presets in the notebook's Python kernel (numpy + matplotlib only).
+# First line: bode | step | pole-zero | nyquist | root-locus | xy; then Python,
+# with `s` as the Laplace variable and the system named G.
+id           = "plot"
+name         = "Plot presets (Jupyter)"
+fences       = ["plot"]
+kind         = "jupyter"
+share        = "python"
+kernel       = "python3"
+python       = "python"
+cwd          = "notebook"
+detect       = "python -c \"import jupyter_client, ipykernel, numpy, matplotlib; print('matplotlib', matplotlib.__version__)\""
+install_hint = "Install the plotting stack: python -m pip install ipykernel numpy matplotlib"
+timeout_s    = 0
+wrap         = "import tansu_helpers as _tansu; _tansu.plot_cell({cell.json}, globals())"

@@ -50,14 +50,21 @@ pub struct Choice {
     pub commands: Vec<String>,
     /// Other engines that could handle this fence if installed.
     pub alternatives: Vec<String>,
+    /// Show this engine's text output in the log viewer.
+    pub log: bool,
+    /// The engine whose kernel runs this one (`python` for sympy cells).
+    pub kernel_id: String,
 }
 
+#[derive(Clone, Copy)]
 pub struct Request<'a> {
     pub bundle: &'a Path,
     pub notebook: &'a str,
     pub cell_id: &'a str,
     pub source: &'a str,
     pub attrs: &'a [(String, String)],
+    /// Notebook parameters as (name, value written for the tool).
+    pub params: &'a [(String, String)],
     pub data_dir: &'a Path,
 }
 
@@ -124,6 +131,11 @@ impl Engines {
                 .filter(|c| c.id != m.id)
                 .map(|c| c.name.clone())
                 .collect(),
+            log: m
+                .outputs
+                .iter()
+                .any(|o| o.kind == "log" && o.glob.is_none()),
+            kernel_id: m.share.clone().unwrap_or_else(|| m.id.clone()),
         };
         Some((m, choice))
     }
@@ -149,6 +161,11 @@ impl Engines {
             ));
             return result;
         }
+        let source = m.prepare(req.source, req.params);
+        let req = &Request {
+            source: &source,
+            ..*req
+        };
         match m.kind {
             Kind::Jupyter => self.run_kernel(m, req, emit, &mut result),
             Kind::Subprocess => self.run_subprocess(m, req, emit, &mut result),
@@ -178,6 +195,7 @@ impl Engines {
             cell_id: req.cell_id,
             source: req.source,
             attrs: req.attrs,
+            params: req.params,
             scratch,
             control,
             emit: &forward,

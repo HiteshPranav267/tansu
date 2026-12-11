@@ -7,7 +7,7 @@ import type { MarkdownIt, StateInline } from "markdown-it";
 import { escapeHtml } from "./env";
 
 export const EMBED_KINDS = [
-  "pdf", "csv", "vcd", "log", "sparam", "scope", "logic", "kicad", "3d", "pcap", "report", "ltspice", "part",
+  "pdf", "csv", "vcd", "log", "spice", "sparam", "scope", "logic", "kicad", "3d", "pcap", "report", "ltspice", "part",
 ];
 
 function wikilink(state: StateInline, silent: boolean): boolean {
@@ -21,6 +21,26 @@ function wikilink(state: StateInline, silent: boolean): boolean {
   if (!silent) {
     const token = state.push("wikilink", "", 0);
     token.content = inner;
+  }
+  state.pos = end + 2;
+  return true;
+}
+
+// {{R = slider(1k, 100k, 10k, log)}} → inline parameter control;
+// {{q}} → library constant / formula (hover card) or a parameter's value.
+function mustache(state: StateInline, silent: boolean): boolean {
+  const src = state.src;
+  const start = state.pos;
+  if (src.slice(start, start + 2) !== "{{") return false;
+  const end = src.indexOf("}}", start + 2);
+  if (end < 0) return false;
+  const inner = src.slice(start + 2, end).trim();
+  const decl = inner.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=/);
+  const ref = /^[A-Za-z_][A-Za-z0-9_]*$/.test(inner);
+  if (!decl && !ref) return false;
+  if (!silent) {
+    const token = state.push(decl ? "param_inline" : "libref", "", 0);
+    token.content = decl ? decl[1] : inner;
   }
   state.pos = end + 2;
   return true;
@@ -56,6 +76,7 @@ function dueLabel(iso: string): { text: string; overdue: boolean } {
 export function linksPlugin(md: MarkdownIt) {
   md.inline.ruler.before("link", "wikilink", wikilink);
   md.inline.ruler.before("text", "due", dueChip);
+  md.inline.ruler.before("text", "mustache", mustache);
   md.renderer.rules.wikilink = (tokens, i) => {
     const inner = tokens[i].content;
     const colon = inner.indexOf(":");
@@ -69,6 +90,11 @@ export function linksPlugin(md: MarkdownIt) {
     const h = heading ? ` data-heading="${escapeHtml(heading)}"` : "";
     return `<a class="wikilink" href="#" data-target="${escapeHtml(target)}"${h}>${escapeHtml(label)}</a>`;
   };
+
+  md.renderer.rules.param_inline = (tokens, i) =>
+    `<span class="param-inline" data-param="${escapeHtml(tokens[i].content)}">${escapeHtml(tokens[i].content)}</span>`;
+  md.renderer.rules.libref = (tokens, i) =>
+    `<span class="libref" data-key="${escapeHtml(tokens[i].content)}">${escapeHtml(tokens[i].content)}</span>`;
 
   md.renderer.rules.due = (tokens, i) => {
     const { text, overdue } = dueLabel(tokens[i].content);

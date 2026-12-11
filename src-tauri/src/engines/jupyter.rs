@@ -40,9 +40,21 @@ impl Kernel {
             kernel.clone(),
             cwd.display().to_string(),
         ];
+        // The kernel inherits this, so cells can `import tansu_helpers`
+        // (written next to the bridge).
+        let helpers = bridge
+            .parent()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default();
+        let sep = if cfg!(windows) { ";" } else { ":" };
+        let pythonpath = match std::env::var("PYTHONPATH") {
+            Ok(old) if !old.is_empty() => format!("{helpers}{sep}{old}"),
+            _ => helpers,
+        };
         let mut child = command(&args)
             .current_dir(cwd)
             .env("PYTHONIOENCODING", "utf-8")
+            .env("PYTHONPATH", pythonpath)
             .env("TANSU_STARTUP", m.startup.as_deref().unwrap_or_default())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -123,11 +135,21 @@ impl Kernel {
     }
 
     /// Run code; `on_event` sees every bridge event until "done".
-    pub fn execute(&self, code: &str, mut on_event: impl FnMut(&Value)) -> Result<(), String> {
+    pub fn execute(&self, code: &str, on_event: impl FnMut(&Value)) -> Result<(), String> {
+        self.execute_opts(code, false, on_event)
+    }
+
+    /// `silent`: no execution count and no history (used for parameters).
+    pub fn execute_opts(
+        &self,
+        code: &str,
+        silent: bool,
+        mut on_event: impl FnMut(&Value),
+    ) -> Result<(), String> {
         let events = lock(&self.events);
         // Drop leftovers from an earlier, interrupted run.
         while events.try_recv().is_ok() {}
-        self.send(json!({ "op": "execute", "code": code }))?;
+        self.send(json!({ "op": "execute", "code": code, "silent": silent }))?;
         loop {
             match events.recv_timeout(Duration::from_millis(500)) {
                 Ok(v) if v["ev"] == "done" => return Ok(()),

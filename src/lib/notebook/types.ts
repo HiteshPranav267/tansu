@@ -38,6 +38,8 @@ export interface NotebookMeta {
   modified?: string;
   tags?: string[];
   revision?: number;
+  /** Saved values of interactive parameters, by name (SI units). */
+  params?: Record<string, number | string | boolean>;
 }
 
 export interface OpenedNotebook {

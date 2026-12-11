@@ -125,6 +125,7 @@ pub async fn run_cell(
     lang: String,
     source: String,
     attrs: Vec<(String, String)>,
+    params: Option<Vec<Param>>,
 ) -> AppResult<CellResult> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
@@ -141,6 +142,23 @@ pub async fn run_cell(
         if !choice.found {
             return Ok(missing(&cell_id, &choice));
         }
+        // sympy / plot / schemdraw cells run in the python engine's kernel.
+        let m = match m
+            .share
+            .as_deref()
+            .and_then(|id| all.iter().find(|x| x.id == id))
+        {
+            Some(base) => Manifest {
+                wrap: m.wrap.clone(),
+                ..base.clone()
+            },
+            None => m,
+        };
+        let params: Vec<(String, String)> = params
+            .unwrap_or_default()
+            .iter()
+            .filter_map(Param::rendered)
+            .collect();
         let emit = |ev: Event| match ev {
             Event::Output(o) => {
                 let _ = app.emit(
@@ -181,6 +199,7 @@ pub async fn run_cell(
             cell_id: &cell_id,
             source: &source,
             attrs: &attrs,
+            params: &params,
             data_dir: &data_dir,
         };
         let result = state.engines.run(&m, &req, &emit);
@@ -189,6 +208,48 @@ pub async fn run_cell(
     })
     .await
     .map_err(blocking_err)?
+}
+
+/// A notebook parameter as the frontend sends it.
+#[derive(serde::Deserialize, Debug, Clone)]
+pub struct Param {
+    pub name: String,
+    pub value: serde_json::Value,
+    #[serde(default)]
+    pub unit: Option<String>,
+}
+
+impl Param {
+    /// Written for tools: numbers as `22000.0` / `1e-7`, text quoted.
+    fn rendered(&self) -> Option<(String, String)> {
+        let ok_name = !self.name.is_empty()
+            && self.name.chars().all(|c| c.is_alphanumeric() || c == '_')
+            && !self.name.starts_with(|c: char| c.is_ascii_digit());
+        if !ok_name {
+            return None;
+        }
+        let v = match &self.value {
+            serde_json::Value::Number(n) => format!("{:?}", n.as_f64()?),
+            serde_json::Value::String(t) => serde_json::to_string(t).ok()?,
+            serde_json::Value::Bool(b) => if *b { "1" } else { "0" }.to_string(),
+            _ => return None,
+        };
+        Some((self.name.clone(), v))
+    }
+
+    /// The value as a calc quantity (unit included).
+    pub fn quantity(&self) -> Option<crate::calc::Quantity> {
+        let v = self.value.as_f64()?;
+        let mut q = crate::calc::Quantity::num(v);
+        if let Some(u) = self.unit.as_deref().filter(|u| !u.trim().is_empty()) {
+            let unit = crate::calc::quantity(&format!("1 {u}")).ok()?;
+            q = crate::calc::Quantity {
+                v: v * unit.v,
+                dim: unit.dim,
+            };
+        }
+        Some(q)
+    }
 }
 
 fn missing(cell_id: &str, c: &Choice) -> CellResult {

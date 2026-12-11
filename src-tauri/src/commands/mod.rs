@@ -1,5 +1,6 @@
 //! Typed Tauri commands: the only way the frontend can touch the disk.
 
+pub mod analysis;
 pub mod app;
 pub mod assets;
 pub mod engines;

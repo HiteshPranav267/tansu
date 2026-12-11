@@ -1,0 +1,6 @@
+# Unit-aware calculator, evaluated in the app (Rust): `tau = 10kΩ * 4.7µF` → 47 ms.
+id      = "calc"
+name    = "Unit calculator"
+fences  = ["calc"]
+kind    = "builtin"
+outputs = []

@@ -8,5 +8,7 @@ cwd          = "notebook"
 detect       = "ngspice --version"
 install_hint = "Install ngspice and add it to PATH: https://ngspice.sourceforge.io"
 timeout_s    = 120
+param_line   = ".param {name}={value}"
+param_at     = "after-first-line"
 attrs        = ["args"]
 outputs      = [{ type = "stream" }, { type = "spice-raw", glob = "{out}/*.raw" }]

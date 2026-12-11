@@ -1,0 +1,9 @@
+# Notebook parameters shown as sliders, number boxes and dropdowns:
+#   R = slider(1k, 100k, 10k, log)
+#   C = number(100n)
+#   shape = select(sine, square)
+id      = "param"
+name    = "Parameters"
+fences  = ["param", "params"]
+kind    = "builtin"
+outputs = []

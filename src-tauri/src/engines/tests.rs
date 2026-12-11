@@ -152,6 +152,7 @@ fn subprocess_streams_and_reports_failure() {
         cell_id: "c-1",
         source: "",
         attrs: &[],
+        params: &[],
         scratch: dir.join("scratch"),
         control: Arc::new(RunControl::default()),
         emit: &emit,
@@ -210,6 +211,7 @@ fn kernel_keeps_state_and_returns_rich_output() {
         cell_id: cell,
         source: src,
         attrs: &[],
+        params: &[],
         data_dir: &dir,
     };
     let quiet = |_e: Event| {};
@@ -237,4 +239,52 @@ fn kernel_keeps_state_and_returns_rich_output() {
         r4.outputs
     );
     e.shutdown_all();
+}
+
+#[test]
+fn prepare_adds_params_and_wraps() {
+    let spice = parse(
+        "id='s'\nname='s'\nfences=['spice']\nkind='subprocess'\ncommand='x'\nparam_line='.param {name}={value}'\nparam_at='after-first-line'",
+    )
+    .unwrap();
+    let params = vec![("R".to_string(), "22000.0".to_string())];
+    assert_eq!(
+        spice.prepare("title\nR1 a b {R}\n", &params),
+        "title\n.param R=22000.0\nR1 a b {R}\n"
+    );
+
+    let tex = parse(
+        "id='t'\nname='t'\nfences=['latex']\nkind='subprocess'\ncommand='x'\nwrap='<{cell}>'\nwrap_unless='\\documentclass'",
+    )
+    .unwrap();
+    assert_eq!(tex.prepare("a", &[]), "<a>");
+    assert_eq!(tex.prepare("\\documentclass{x}", &[]), "\\documentclass{x}");
+
+    let py = parse(
+        "id='p'\nname='p'\nfences=['plot']\nkind='jupyter'\nwrap='f({cell.json})'\nparam_line='{name} = {value}'",
+    )
+    .unwrap();
+    assert_eq!(
+        py.prepare("x = \"1\"\n", &params),
+        "f(\"x = \\\"1\\\"\\n\")"
+    );
+    assert_eq!(py.param_code(&params).as_deref(), Some("R = 22000.0"));
+}
+
+#[test]
+fn phase5_manifests_present() {
+    let (all, problems) = load_all(None);
+    assert!(problems.is_empty(), "{problems:?}");
+    for id in [
+        "sympy",
+        "plot",
+        "schemdraw",
+        "calc",
+        "param",
+        "log",
+        "flow-tcl",
+        "pdflatex",
+    ] {
+        assert!(all.iter().any(|m| m.id == id), "missing {id}");
+    }
 }

@@ -8,4 +8,13 @@ cwd          = "notebook"
 detect       = "tectonic --version"
 install_hint = "Install tectonic (tectonic-typesetting.github.io) and add it to PATH."
 timeout_s    = 300
-outputs      = [{ type = "stream" }, { type = "pdf", glob = "{out}/*.pdf" }]
+priority     = 5
+wrap         = '''
+\documentclass[varwidth=16cm,border=8pt]{standalone}
+\usepackage{amsmath,amssymb}
+\begin{document}
+{cell}
+\end{document}
+'''
+wrap_unless  = "\\documentclass"
+outputs      = [{ type = "log" }, { type = "pdf", glob = "{out}/*.pdf" }]

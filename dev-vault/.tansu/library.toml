@@ -1,0 +1,12 @@
+# Vault formula & constants library: use these in calc cells, and hover
+# {{name}} in text for a card. Built-in constants (q, k_B, eps0…) are always there.
+
+[constants.V_dd]
+value = "3.3 V"
+name = "Board supply"
+description = "Logic supply of the lab board."
+
+[formulas.f_rc2]
+args = ["R", "C"]
+expr = "1 / (2 pi R C) * sqrt(sqrt(2) - 1)"
+name = "Two identical buffered RC poles, -3 dB point"

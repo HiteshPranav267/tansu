@@ -39,6 +39,7 @@ pub struct RunCtx<'a> {
     pub cell_id: &'a str,
     pub source: &'a str,
     pub attrs: &'a [(String, String)],
+    pub params: &'a [(String, String)],
     /// Temp folder for this cell's run (`{out}`).
     pub scratch: PathBuf,
     pub control: Arc<RunControl>,
@@ -198,7 +199,12 @@ fn run_step(
     streams: &Mutex<Streams>,
     started: Instant,
 ) -> Result<bool, String> {
-    let spawned = command(args)
+    let mut cmd = command(args);
+    // Parameters are also visible to any tool as TANSU_PARAM_<name>.
+    for (n, v) in ctx.params {
+        cmd.env(format!("TANSU_PARAM_{n}"), v.trim_matches('"'));
+    }
+    let spawned = cmd
         .current_dir(cwd)
         .env("TANSU_OUT", &ctx.scratch)
         .env("MPLBACKEND", "Agg")

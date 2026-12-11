@@ -17,7 +17,7 @@
 
   function onPreviewClick(e: MouseEvent) {
     const el = e.target as HTMLElement;
-    if (el.closest(".embed-host")) return; // viewers handle their own clicks
+    if (el.closest(".embed-host, .param-inline")) return; // viewers and controls handle their own clicks
     const box = el.closest<HTMLInputElement>("input.task-box");
     if (box) {
       e.preventDefault();
@@ -48,7 +48,7 @@
       <div
         class="prose live"
         onclick={onPreviewClick}
-        use:embeds={{ html, notebook: session.path, resolve: session.resolveAsset }}
+        use:embeds={{ html, notebook: session.path, resolve: session.resolveAsset, session }}
       >
         {@html html}
       </div>
@@ -59,7 +59,7 @@
   <div
     class="prose rendered"
     onclick={onPreviewClick}
-    use:embeds={{ html, notebook: session.path, resolve: session.resolveAsset }}
+    use:embeds={{ html, notebook: session.path, resolve: session.resolveAsset, session }}
   >
     {#if source.trim()}
       {@html html}

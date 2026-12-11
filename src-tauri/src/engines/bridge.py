@@ -3,7 +3,7 @@
 Tansu starts this script with the user's Python. It runs one Jupyter kernel
 and talks to Tansu with one JSON object per line:
 
-  in  (stdin):  {"op": "execute", "code": "..."} | {"op": "interrupt"} | {"op": "shutdown"}
+  in  (stdin):  {"op": "execute", "code": "...", "silent": false} | {"op": "interrupt"} | {"op": "shutdown"}
   out (stdout): {"ev": "ready"|"busy"|"stream"|"data"|"error"|"clear"|"done"|"fatal", ...}
 
 Only the Jupyter messaging protocol is used (jupyter_client), so any kernel works.
@@ -15,7 +15,8 @@ import queue
 import sys
 import threading
 
-KEEP = ("image/png", "image/svg+xml", "text/html", "text/latex", "text/plain")
+KEEP = ("image/png", "image/svg+xml", "text/html", "text/latex", "text/plain",
+        "application/vnd.tansu.schematic+svg")
 out_lock = threading.Lock()
 
 
@@ -90,7 +91,7 @@ def main():
             break
         if msg.get("op") != "execute":
             continue
-        run(km, kc, msg.get("code", ""))
+        run(km, kc, msg.get("code", ""), bool(msg.get("silent")))
 
     try:
         kc.stop_channels()
@@ -99,8 +100,8 @@ def main():
         pass
 
 
-def run(km, kc, code):
-    msg_id = kc.execute(code, store_history=True, allow_stdin=False)
+def run(km, kc, code, silent=False):
+    msg_id = kc.execute(code, silent=silent, store_history=not silent, allow_stdin=False)
     send({"ev": "busy"})
     while True:
         try:

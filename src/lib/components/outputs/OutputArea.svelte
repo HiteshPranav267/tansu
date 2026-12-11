@@ -6,12 +6,20 @@
   import { applyCarriageReturns, sanitizeHtml, stripAnsi } from "../../render/sanitize";
   import FileChip from "./FileChip.svelte";
   import { viewers } from "../viewers/registry";
+  import LogView from "../viewers/LogView.svelte";
 
   let {
     outputs,
     resolve,
     notebook,
-  }: { outputs: Output[]; resolve: (path: string) => string; notebook: string } = $props();
+    asLog = false,
+  }: { outputs: Output[]; resolve: (path: string) => string; notebook: string; asLog?: boolean } = $props();
+
+  // Flow / build engines: all text output goes into one log viewer.
+  const logText = $derived(
+    asLog ? outputs.map((o) => (o.type === "stream" ? o.text : "")).join("") : "",
+  );
+  const shown = $derived(asLog ? outputs.filter((o) => o.type !== "stream") : outputs);
 
   function latex(src: string): string {
     // Kernels send `$...$` or `$$...$$`; KaTeX wants the bare maths.
@@ -21,7 +29,8 @@
 </script>
 
 <div class="outputs">
-  {#each outputs as o, i (i)}
+  {#if logText}<LogView text={logText} title="Output" />{/if}
+  {#each shown as o, i (i)}
     {#if o.type === "stream"}
       <pre class="stream" class:stderr={o.name === "stderr"}>{applyCarriageReturns(stripAnsi(o.text))}</pre>
     {:else if o.type === "text"}

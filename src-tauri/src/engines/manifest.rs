@@ -25,6 +25,16 @@ pub enum Cwd {
     Out,
 }
 
+/// Where parameter lines go in a subprocess cell's file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum ParamAt {
+    #[default]
+    Top,
+    /// SPICE: the first line of a netlist is its title.
+    AfterFirstLine,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OutputSpec {
     #[serde(rename = "type")]
@@ -69,6 +79,23 @@ pub struct Manifest {
     pub outputs: Vec<OutputSpec>,
     #[serde(default)]
     pub attrs: Vec<String>,
+    /// Wrap the cell before running: `{cell}` is the source as written,
+    /// `{cell.json}` the source as a quoted string (valid Python too).
+    #[serde(default)]
+    pub wrap: Option<String>,
+    /// Skip `wrap` when the cell already contains this text (e.g. `\documentclass`).
+    #[serde(default, alias = "wrap_unless")]
+    pub wrap_unless: Option<String>,
+    /// Jupyter: run in another engine's kernel (sympy/plot cells share
+    /// variables with python cells).
+    #[serde(default)]
+    pub share: Option<String>,
+    /// How a notebook parameter is written for this tool, e.g.
+    /// `{name} = {value}` (Python) or `.param {name}={value}` (SPICE).
+    #[serde(default, alias = "param_line")]
+    pub param_line: Option<String>,
+    #[serde(default, alias = "param_at")]
+    pub param_at: ParamAt,
     /// When several engines claim a fence, the highest installed one runs.
     #[serde(default)]
     pub priority: i32,
@@ -85,6 +112,52 @@ fn default_timeout() -> u64 {
 }
 
 impl Manifest {
+    /// The cell text with parameters added and the manifest's wrapper applied.
+    pub fn prepare(&self, source: &str, params: &[(String, String)]) -> String {
+        let mut src = source.to_string();
+        if self.kind == Kind::Subprocess {
+            if let Some(tpl) = &self.param_line {
+                let lines: String = params
+                    .iter()
+                    .map(|(n, v)| tpl.replace("{name}", n).replace("{value}", v) + "\n")
+                    .collect();
+                src = match self.param_at {
+                    ParamAt::Top => lines + &src,
+                    ParamAt::AfterFirstLine => match src.split_once('\n') {
+                        Some((first, rest)) => format!("{first}\n{lines}{rest}"),
+                        None => format!("{src}\n{lines}"),
+                    },
+                };
+            }
+        }
+        let skip = self
+            .wrap_unless
+            .as_deref()
+            .is_some_and(|w| !w.is_empty() && src.contains(w));
+        match &self.wrap {
+            Some(w) if !skip => {
+                let json = serde_json::to_string(&src).unwrap_or_default();
+                w.replace("{cell.json}", &json).replace("{cell}", &src)
+            }
+            _ => src,
+        }
+    }
+
+    /// Code that sets the parameters, for kernels (run silently before a cell).
+    pub fn param_code(&self, params: &[(String, String)]) -> Option<String> {
+        let tpl = self.param_line.as_deref()?;
+        if params.is_empty() {
+            return None;
+        }
+        Some(
+            params
+                .iter()
+                .map(|(n, v)| tpl.replace("{name}", n).replace("{value}", v))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+    }
+
     /// The command lines to run, in order.
     pub fn lines(&self) -> Vec<String> {
         if self.steps.is_empty() {
@@ -127,6 +200,18 @@ const BUILTIN: &[(&str, &str)] = &[
     ("mermaid", include_str!("../../engines/mermaid.toml")),
     ("wavedrom", include_str!("../../engines/wavedrom.toml")),
     ("table", include_str!("../../engines/table.toml")),
+    ("sympy", include_str!("../../engines/sympy.toml")),
+    ("plot", include_str!("../../engines/plot.toml")),
+    ("schemdraw", include_str!("../../engines/schemdraw.toml")),
+    ("calc", include_str!("../../engines/calc.toml")),
+    ("param", include_str!("../../engines/param.toml")),
+    ("log", include_str!("../../engines/log.toml")),
+    ("flow-tcl", include_str!("../../engines/flow-tcl.toml")),
+    (
+        "flow-vivado",
+        include_str!("../../engines/flow-vivado.toml"),
+    ),
+    ("pdflatex", include_str!("../../engines/pdflatex.toml")),
 ];
 
 pub fn parse(text: &str) -> Result<Manifest, String> {

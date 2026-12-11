@@ -10,6 +10,9 @@ use super::manifest::Manifest;
 use super::outputs::{self, CellResult, Output};
 use super::{err_output, kernel_key, lock, Engines, Event, Request};
 
+/// Python helpers for sympy / plot / schemdraw cells (`import tansu_helpers`).
+const HELPERS: &str = include_str!("tansu_helpers.py");
+
 impl Engines {
     fn kernel_for(
         &self,
@@ -33,6 +36,11 @@ impl Engines {
             .map_err(|e| e.to_string())?;
         crate::fsutil::write_atomic(&bridge, jupyter::BRIDGE.as_bytes())
             .map_err(|e| e.to_string())?;
+        crate::fsutil::write_atomic(
+            &bridge.with_file_name("tansu_helpers.py"),
+            HELPERS.as_bytes(),
+        )
+        .map_err(|e| e.to_string())?;
         match Kernel::start(m, &bridge, req.bundle) {
             Ok(k) => {
                 let k = Arc::new(k);
@@ -77,6 +85,20 @@ impl Engines {
         });
         let mut n_files = 0;
         let mut outs: Vec<Output> = Vec::new();
+        // Notebook parameters first, silently: `R = 22000.0`.
+        if let Some(code) = m.param_code(req.params) {
+            let set = kernel.execute_opts(&code, true, |v| {
+                if v["ev"] == "error" {
+                    outs.push(err_output(
+                        "ParameterError",
+                        v["evalue"].as_str().unwrap_or_default(),
+                    ));
+                }
+            });
+            if let Err(e) = set {
+                outs.push(err_output("KernelDied", &e));
+            }
+        }
         let run = kernel.execute(req.source, |v| match v["ev"].as_str().unwrap_or_default() {
             "count" => result.execution_count = v["count"].as_u64(),
             "clear" => {
@@ -154,6 +176,15 @@ fn data_output(data: &Value, req: &Request, n: &mut usize) -> Option<Output> {
         data.get(k)
             .and_then(|v| v.as_str().map(String::from).or_else(|| join_lines(v)))
     };
+    // Schematics: SVG drawn in the ink colour, recoloured by the theme.
+    if let Some(svg) = s("application/vnd.tansu.schematic+svg") {
+        *n += 1;
+        let path = outputs::save_file(req.bundle, req.cell_id, *n, "svg", svg.as_bytes()).ok()?;
+        return Some(Output::File {
+            kind: "schematic".into(),
+            path,
+        });
+    }
     if let Some(b64) = s("image/png") {
         let bytes = jupyter::base64_decode(&b64)?;
         *n += 1;

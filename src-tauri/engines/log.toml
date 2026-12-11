@@ -1,0 +1,6 @@
+# A pasted tool log, with errors and warnings highlighted and counted.
+id      = "log"
+name    = "Log viewer"
+fences  = ["log"]
+kind    = "builtin"
+outputs = [{ type = "log" }]

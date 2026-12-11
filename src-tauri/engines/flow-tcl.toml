@@ -1,0 +1,14 @@
+# A TCL flow script (tclsh); the log is shown in the log viewer and any
+# reports the script writes to $env(TANSU_OUT) are collected.
+id           = "flow-tcl"
+name         = "Flow (tclsh)"
+fences       = ["flow"]
+kind         = "subprocess"
+command      = "tclsh {file}"
+file_ext     = ".tcl"
+cwd          = "notebook"
+detect       = "tclsh"
+install_hint = "Install Tcl (e.g. MSYS2: pacman -S tcl, or Magicsplat Tcl) and add tclsh to PATH."
+timeout_s    = 1800
+priority     = 0
+outputs      = [{ type = "log" }, { type = "log", glob = "{out}/*.rpt" }, { type = "log", glob = "{out}/*.log" }, { type = "table", glob = "{out}/*.csv" }]

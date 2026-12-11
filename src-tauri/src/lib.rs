@@ -1,12 +1,14 @@
 //! Tansu backend. `main.rs` just calls `run()`.
 
 mod assets;
+mod calc;
 mod clock;
 mod commands;
 mod engines;
 mod error;
 mod fsutil;
 mod index;
+mod library;
 mod notebook;
 mod parsers;
 mod protocol;
@@ -68,6 +70,10 @@ pub fn run() {
             commands::engines::clear_output,
             commands::parsers::read_vcd,
             commands::parsers::read_asset_text,
+            commands::parsers::read_spice_raw,
+            commands::analysis::calc_eval,
+            commands::analysis::get_library,
+            commands::analysis::set_params,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Tansu")

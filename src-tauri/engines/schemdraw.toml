@@ -1,0 +1,14 @@
+# Circuit drawings with Schemdraw; `d` is a ready Drawing. Drawn in the
+# ink colour, so the app can recolour it for the current theme.
+id           = "schemdraw"
+name         = "Schemdraw (Jupyter)"
+fences       = ["schemdraw"]
+kind         = "jupyter"
+share        = "python"
+kernel       = "python3"
+python       = "python"
+cwd          = "notebook"
+detect       = "python -c \"import jupyter_client, ipykernel, schemdraw; print('schemdraw', schemdraw.__version__)\""
+install_hint = "Install Schemdraw and the Jupyter kernel: python -m pip install ipykernel schemdraw"
+timeout_s    = 0
+wrap         = "import tansu_helpers as _tansu; _tansu.schemdraw_cell({cell.json}, globals())"

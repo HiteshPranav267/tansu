@@ -36,6 +36,25 @@ pub fn touch(bundle: &Path, title: Option<&str>, bump: bool) -> AppResult<Value>
     Ok(value)
 }
 
+/// Set one top-level key (e.g. `params`), keeping everything else.
+/// `null` removes the key.
+pub fn set_key(bundle: &Path, key: &str, value: Value) -> AppResult<Value> {
+    let mut meta = match load(bundle) {
+        Some(Value::Object(m)) => m,
+        _ => fresh(bundle, None),
+    };
+    if value.is_null() {
+        meta.remove(key);
+    } else {
+        meta.insert(key.into(), value);
+    }
+    let value = Value::Object(meta);
+    let mut text = serde_json::to_string_pretty(&value)?;
+    text.push('\n');
+    write_atomic(&bundle.join("meta.json"), text.as_bytes())?;
+    Ok(value)
+}
+
 fn fresh(bundle: &Path, title: Option<&str>) -> Map<String, Value> {
     let name = bundle
         .file_name()

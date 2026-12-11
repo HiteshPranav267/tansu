@@ -144,9 +144,10 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 - [x] **2** Search, command palette, links and backlinks
 - [x] **3** Runnable Python and shell cells
 - [x] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF
-- [ ] **5** Templates, tasks, weekly reports, export
-- [ ] **6** Flashcards and daily review
-- [ ] **7** Jupyter import/export, history, graph view, installers
+- [x] **5** Sliders, SPICE, SymPy, plot presets, unit calculator, logs
+- [ ] **6** Templates, tasks, weekly reports, export
+- [ ] **7** Flashcards and daily review
+- [ ] **8** Jupyter import/export, history, graph view, installers
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 

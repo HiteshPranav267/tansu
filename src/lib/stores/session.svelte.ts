@@ -10,6 +10,7 @@ import type { Cell, Document, FrontInfo, NotebookMeta, OpenedNotebook } from "..
 import { assetMarkdown, newCellId } from "../notebook/kinds";
 import { insertAtCursor } from "../editor/create";
 import { Runs } from "./runs.svelte";
+import { Params } from "./params.svelte";
 
 export interface CellEntry {
   uid: string; // stable key for the UI only, never saved
@@ -51,6 +52,8 @@ export class NotebookSession {
 
   /** Code cell runs, outputs and kernels for this notebook. */
   readonly runs: Runs;
+  /** Interactive parameters (sliders) and their saved values. */
+  readonly params: Params;
 
   /** The CodeMirror view that has focus, for inserting pasted/dropped files. */
   activeView: EditorView | null = null;
@@ -66,6 +69,7 @@ export class NotebookSession {
     this.hash = opened.hash;
     this.load(opened);
     this.runs = new Runs(this);
+    this.params = new Params(this);
   }
 
   /** Shift+Enter / Ctrl+Enter in a code cell: run it, then maybe move on. */

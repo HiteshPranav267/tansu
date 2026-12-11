@@ -1,0 +1,22 @@
+# LaTeX through pdflatex (MiKTeX / TeX Live). A cell without \documentclass
+# is wrapped in a small standalone page.
+id           = "pdflatex"
+name         = "LaTeX (pdflatex)"
+fences       = ["latex", "tex"]
+kind         = "subprocess"
+command      = "pdflatex -interaction=nonstopmode -halt-on-error -output-directory {out} {file}"
+file_ext     = ".tex"
+cwd          = "notebook"
+detect       = "pdflatex --version"
+install_hint = "Install MiKTeX or TeX Live and add pdflatex to PATH."
+timeout_s    = 180
+priority     = 0
+wrap         = '''
+\documentclass[varwidth=16cm,border=8pt]{standalone}
+\usepackage{amsmath,amssymb}
+\begin{document}
+{cell}
+\end{document}
+'''
+wrap_unless  = "\\documentclass"
+outputs      = [{ type = "log" }, { type = "pdf", glob = "{out}/*.pdf" }]

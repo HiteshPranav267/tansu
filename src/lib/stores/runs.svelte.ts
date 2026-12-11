@@ -52,7 +52,8 @@ export class Runs {
   async run(cellId: string): Promise<boolean> {
     const cell = this.codeCell(cellId);
     if (!cell || this.session.format !== "tansu") return false;
-    if (!(await engineFor(cell.lang))) return false;
+    const choice = await engineFor(cell.lang);
+    if (!choice || choice.kind === "builtin") return false; // drawn in the app, nothing to run
     if (this.running !== cellId && !this.queue.includes(cellId)) this.queue = [...this.queue, cellId];
     void this.pump();
     return true;
@@ -60,7 +61,9 @@ export class Runs {
 
   async runAll() {
     for (const e of this.session.cells) {
-      if (e.cell.kind === "code" && (await engineFor(e.cell.lang))) {
+      if (e.cell.kind !== "code") continue;
+      const choice = await engineFor(e.cell.lang);
+      if (choice && choice.kind !== "builtin") {
         if (!this.queue.includes(e.cell.id)) this.queue = [...this.queue, e.cell.id];
       }
     }
@@ -81,11 +84,11 @@ export class Runs {
         continue;
       }
       const choice = await engineFor(cell.lang);
-      this.runningEngine = choice?.id ?? null;
+      this.runningEngine = choice?.kernelId ?? choice?.id ?? null;
       this.live = { ...this.live, [id]: [] };
       let result: CellResult;
       try {
-        result = await api.runCell(this.session.path, id, cell.lang, cell.source, cell.attrs);
+        result = await api.runCell(this.session.path, id, cell.lang, cell.source, cell.attrs, this.session.params.list());
       } catch (e) {
         result = {
           cellId: id,
@@ -101,7 +104,8 @@ export class Runs {
       this.live = others;
       this.running = null;
       this.runningEngine = null;
-      if (result.status !== "ok") this.queue = [];
+      // Run All stops at the first failure; a missing tool just skips its cell.
+      if (result.status !== "ok" && result.status !== "missing") this.queue = [];
     }
   }
 
