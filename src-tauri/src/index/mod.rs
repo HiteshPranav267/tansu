@@ -2,6 +2,7 @@
 //! kept in memory, plus the tantivy full-text index on disk. Both are caches
 //! built from the files and can be rebuilt at any time.
 
+pub mod cards;
 pub mod links;
 pub mod notes;
 pub mod search;

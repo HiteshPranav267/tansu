@@ -110,6 +110,10 @@ mod tests {
             kind: None,
             part: None,
             template: None,
+            id: None,
+            modified: None,
+            cards: vec![],
+            traps: vec![],
         }
     }
 

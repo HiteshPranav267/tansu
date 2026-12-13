@@ -51,6 +51,16 @@ pub struct NoteInfo {
     pub part: Option<String>,
     /// The template it was made from (meta.json).
     pub template: Option<String>,
+    /// meta.json `id`: survives renames, so review history follows the notebook.
+    #[serde(skip)]
+    pub id: Option<String>,
+    /// meta.json `modified`.
+    #[serde(skip)]
+    pub modified: Option<String>,
+    #[serde(skip)]
+    pub cards: Vec<super::cards::Card>,
+    #[serde(skip)]
+    pub traps: Vec<super::cards::Trap>,
 }
 
 /// Kinds of `[[kind:path]]` embeds, which are not links to notebooks.
@@ -158,6 +168,10 @@ pub fn read_note(root: &Path, rel: &str) -> Option<NoteInfo> {
         kind: front.kind.clone(),
         part: front.part.clone(),
         template: meta_str("template"),
+        id: meta_str("id"),
+        modified: meta_str("modified"),
+        cards: super::cards::cards(&text),
+        traps: super::cards::traps(&text),
         name,
         text: prose,
         code,

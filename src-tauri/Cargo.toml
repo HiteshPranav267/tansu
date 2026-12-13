@@ -23,3 +23,4 @@ serde_yaml = "0.9.34"
 tantivy = "0.27"
 notify = "9"
 toml = "0.9"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
