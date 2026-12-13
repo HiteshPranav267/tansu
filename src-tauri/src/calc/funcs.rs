@@ -1,5 +1,6 @@
 //! Built-in calc functions.
 
+use super::bench;
 use super::eval::dimensionless;
 use super::units::Quantity;
 
@@ -66,6 +67,6 @@ pub fn call(name: &str, args: &[Quantity]) -> Result<Quantity, String> {
             };
             Ok(Quantity { v, dim: first.dim })
         }
-        _ => Err(format!("unknown function `{name}`")),
+        _ => bench::call(name, args).unwrap_or_else(|| Err(format!("unknown function `{name}`"))),
     }
 }

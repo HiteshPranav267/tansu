@@ -9,3 +9,5 @@ detect       = "bash --version"
 install_hint = "Install Git for Windows (it ships bash) and add it to PATH."
 timeout_s    = 120
 outputs      = [{ type = "stream" }]
+# Acts on the outside world: only ever runs when you press Run.
+manual       = true

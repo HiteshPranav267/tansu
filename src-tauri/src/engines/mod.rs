@@ -54,6 +54,8 @@ pub struct Choice {
     pub log: bool,
     /// The engine whose kernel runs this one (`python` for sympy cells).
     pub kernel_id: String,
+    /// Only runs on a click, never because a parameter changed.
+    pub manual: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -136,6 +138,7 @@ impl Engines {
                 .iter()
                 .any(|o| o.kind == "log" && o.glob.is_none()),
             kernel_id: m.share.clone().unwrap_or_else(|| m.id.clone()),
+            manual: m.manual,
         };
         Some((m, choice))
     }

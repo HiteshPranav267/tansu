@@ -1,0 +1,15 @@
+# Bench instruments over SCPI (PyVISA): one command per line. Runs only when
+# you press Run, never because a parameter changed.
+id           = "scpi"
+name         = "Instrument control (PyVISA)"
+fences       = ["scpi"]
+kind         = "jupyter"
+share        = "python"
+kernel       = "python3"
+python       = "python"
+cwd          = "notebook"
+manual       = true
+detect       = "python -c \"import jupyter_client, ipykernel, pyvisa; print('PyVISA', pyvisa.__version__)\""
+install_hint = "Install PyVISA and the Jupyter kernel: python -m pip install ipykernel pyvisa pyvisa-py pyusb pyserial zeroconf. NI-VISA or Keysight VISA is used when installed."
+timeout_s    = 0
+wrap         = "import tansu_helpers as _tansu; _tansu.scpi_cell({cell.json}, globals())"

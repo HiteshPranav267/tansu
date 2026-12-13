@@ -1,0 +1,6 @@
+# State machine: diagram and Verilog from a list of transitions.
+id      = "fsm"
+name    = "State machine"
+fences  = ["fsm"]
+kind    = "builtin"
+outputs = []

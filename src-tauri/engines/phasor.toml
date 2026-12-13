@@ -1,0 +1,6 @@
+# Phasor arithmetic with a diagram: I = V / Z, balanced(), seq().
+id      = "phasor"
+name    = "Phasors"
+fences  = ["phasor"]
+kind    = "builtin"
+outputs = []

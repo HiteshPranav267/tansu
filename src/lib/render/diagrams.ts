@@ -17,6 +17,9 @@ export interface DiagramColors {
   fontCode: string;
 }
 
+/** Print versions of the line colours, in the same order as the themes'. */
+export const PRINT_LINES = { hairline: "#E5DED6", hairlineStrong: "#B8AEA2", series: ["#BC002D", "#3B4A8C", "#5B7A4A", "#B7791F", "#8A4F7D"] };
+
 /** Light-paper colours for PDF / HTML / DOCX. */
 export function printColors(ink = "#1C1C1C"): DiagramColors {
   return {

@@ -15,6 +15,8 @@ import SParamFile from "./SParamFile.svelte";
 import KicadFile from "./KicadFile.svelte";
 import Model3d from "./Model3d.svelte";
 import PcapFile from "./PcapFile.svelte";
+import ReportFile from "./ReportFile.svelte";
+import LtspiceFile from "./LtspiceFile.svelte";
 
 export interface ViewerProps {
   notebook: string;
@@ -30,9 +32,10 @@ export const viewers: Record<string, Component<ViewerProps>> = {
   table: CsvFile as unknown as Component<ViewerProps>,
   pdf: PdfFrame as unknown as Component<ViewerProps>,
   log: LogFile as unknown as Component<ViewerProps>,
-  report: LogFile as unknown as Component<ViewerProps>,
+  report: ReportFile as unknown as Component<ViewerProps>,
   "spice-raw": SpicePlot as unknown as Component<ViewerProps>,
   spice: SpicePlot as unknown as Component<ViewerProps>,
+  ltspice: LtspiceFile as unknown as Component<ViewerProps>,
   schematic: InkSvg as unknown as Component<ViewerProps>,
   scope: ScopeFile as unknown as Component<ViewerProps>,
   logic: LogicFile as unknown as Component<ViewerProps>,

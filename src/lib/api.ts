@@ -99,6 +99,8 @@ export interface EngineChoice {
   log: boolean;
   /** Engine whose kernel runs this one (`python` for sympy/plot cells). */
   kernelId: string;
+  /** Only runs on a click, never because a parameter changed. */
+  manual: boolean;
 }
 
 /** A notebook parameter sent with a run: value in SI, unit like "Ω". */
@@ -337,6 +339,9 @@ export const api = {
     invoke<string>("save_asset_bytes", bytes, {
       headers: { "x-notebook": encodeURIComponent(notebook), "x-filename": encodeURIComponent(filename) },
     }),
+  /** Write generated code to `outputs/`, replacing an earlier version. Returns its path. */
+  saveGenerated: (notebook: string, filename: string, text: string) =>
+    invoke<string>("save_generated", { notebook, filename, text }),
   importAssetFiles: (notebook: string, files: string[]) =>
     invoke<string[]>("import_asset_files", { notebook, files }),
 

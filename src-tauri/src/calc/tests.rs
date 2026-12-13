@@ -89,3 +89,18 @@ fn comments_and_db() {
 fn degrees() {
     assert_eq!(values("sin(30°)"), ["0.5"]);
 }
+
+#[test]
+fn bench_helpers() {
+    assert_eq!(
+        values(
+            "e24(4.8 kΩ)\ne96(4.8k)\ne12(950 Ω)\ndivider(12 V, 27k, 10k)\nawg(22)\n1 inch / 1 mil"
+        ),
+        ["4.7 kΩ", "4750", "1 kΩ", "3.243 V", "643.8 µm", "1000"]
+    );
+    // 2 A, 10 °C, 1 oz: about 31 mil.
+    let w = values("trace_width(2 A, 10, 34.8 µm) / 1 mil");
+    assert!(w[0].starts_with("30.") || w[0].starts_with("31."), "{w:?}");
+    assert!(values("divider(5 V, 1 kΩ, 2 V)")[0].starts_with("ERR divider(Vin"));
+    assert_eq!(values("2.6 Ah * 3.6 V / 1 Wh"), ["9.36"]);
+}

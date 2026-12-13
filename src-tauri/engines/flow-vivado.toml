@@ -11,3 +11,5 @@ install_hint = "Install Vivado and add its bin folder to PATH."
 timeout_s    = 3600
 priority     = 10
 outputs      = [{ type = "log" }, { type = "log", glob = "{out}/*.rpt" }, { type = "log", glob = "{out}/*.log" }, { type = "table", glob = "{out}/*.csv" }]
+# Acts on the outside world: only ever runs when you press Run.
+manual       = true

@@ -96,6 +96,10 @@ pub struct Manifest {
     pub param_line: Option<String>,
     #[serde(default, alias = "param_at")]
     pub param_at: ParamAt,
+    /// Never re-run because a parameter changed: the tool acts on hardware or
+    /// the file system (flashing, a power supply, a shell).
+    #[serde(default)]
+    pub manual: bool,
     /// When several engines claim a fence, the highest installed one runs.
     #[serde(default)]
     pub priority: i32,
@@ -209,6 +213,18 @@ const BUILTIN: &[(&str, &str)] = &[
     ("calc", include_str!("../../engines/calc.toml")),
     ("param", include_str!("../../engines/param.toml")),
     ("log", include_str!("../../engines/log.toml")),
+    ("tools", include_str!("../../engines/tools.toml")),
+    ("phasor", include_str!("../../engines/phasor.toml")),
+    ("numfmt", include_str!("../../engines/numfmt.toml")),
+    ("regmap", include_str!("../../engines/regmap.toml")),
+    ("fsm", include_str!("../../engines/fsm.toml")),
+    ("netlist", include_str!("../../engines/netlist.toml")),
+    (
+        "netlist-gates",
+        include_str!("../../engines/netlist-gates.toml"),
+    ),
+    ("loadflow", include_str!("../../engines/loadflow.toml")),
+    ("scpi", include_str!("../../engines/scpi.toml")),
     ("flow-tcl", include_str!("../../engines/flow-tcl.toml")),
     (
         "flow-vivado",

@@ -59,7 +59,8 @@ button {
 }
 
 /* Mono, uppercase, tracked UI label */
-.label {
+/* Not inside drawings: Mermaid uses the same class name. */
+.label:not(svg *) {
   font-family: var(--font-ui);
   font-size: var(--label-size);
   font-weight: 500;

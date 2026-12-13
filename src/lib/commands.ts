@@ -4,6 +4,7 @@
 import { api, localToday } from "./api";
 import { app } from "./stores/app.svelte";
 import { review } from "./stores/review.svelte";
+import { TOOLS } from "./tools/index";
 import { moveItem, newFolder, newNotebook, renameItem } from "./stores/fileops";
 
 export interface Command {
@@ -65,7 +66,14 @@ function exportWeek() {
   app.exportReq = { paths, title: `Week ${String(number).padStart(2, "0")} — ${ws}` };
 }
 
+/** Every calculator by name, in the Quick tools window. */
+const tools: Command[] = [
+  ...TOOLS.map((t) => ({ id: `tool.${t.id}`, label: `Tool: ${t.name}`, run: () => void (app.quickTool = t.id) })),
+  { id: "tool.numfmt", label: "Tool: Number formats (hex, fixed point, IEEE-754)", run: () => void (app.quickTool = "numfmt") },
+];
+
 export const commands: Command[] = [
+  ...tools,
   { id: "nb.new", label: "New notebook", keys: "Ctrl N", when: hasVault, run: () => newNotebook() },
   { id: "folder.new", label: "New folder", when: hasVault, run: () => newFolder() },
   { id: "nb.export", label: "Export notebook… (PDF, HTML, DOCX)", keys: "Ctrl P", when: hasNote, run: () => void (app.exportReq = { paths: [app.session!.path] }) },

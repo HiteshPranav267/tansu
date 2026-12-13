@@ -1,0 +1,6 @@
+# One bit pattern read as hex, binary, signed, fixed point and IEEE-754.
+id      = "numfmt"
+name    = "Number formats"
+fences  = ["numfmt"]
+kind    = "builtin"
+outputs = []

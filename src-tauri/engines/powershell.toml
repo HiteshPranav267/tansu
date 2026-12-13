@@ -9,3 +9,5 @@ detect       = "powershell -NoProfile -Command $PSVersionTable.PSVersion.ToStrin
 install_hint = "PowerShell ships with Windows; check that it is on PATH."
 timeout_s    = 120
 outputs      = [{ type = "stream" }]
+# Acts on the outside world: only ever runs when you press Run.
+manual       = true

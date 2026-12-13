@@ -1,0 +1,50 @@
+Copyright 1986-2023 Xilinx, Inc. All Rights Reserved.   (made-up numbers for this sample)
+| Tool Version : Vivado v.2023.1
+| Design       : top
+
+------------------------------------------------------------------------------------------------
+| Design Timing Summary
+| ---------------------
+------------------------------------------------------------------------------------------------
+
+    WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints
+    -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------
+     -0.412       -0.655                      2                 4021        0.034        0.000                      0                 4021
+
+Max Delay Paths
+--------------------------------------------------------------------------------------
+Slack (VIOLATED) :        -0.412ns  (required time - arrival time)
+  Source:                 u_alu/a_q_reg[3]/C
+  Destination:            u_alu/sum_q_reg[31]/D
+  Path Group:             clk_100
+  Path Type:              Setup (Max at Slow Process Corner)
+  Data Path Delay:        10.301ns  (logic 4.200ns (40.8%)  route 6.101ns (59.2%))
+  Logic Levels:           11  (CARRY4=8 LUT3=3)
+
+Slack (VIOLATED) :        -0.243ns  (required time - arrival time)
+  Source:                 u_alu/a_q_reg[3]/C
+  Destination:            u_alu/flags_q_reg[0]/D
+  Path Group:             clk_100
+  Path Type:              Setup (Max at Slow Process Corner)
+  Data Path Delay:        10.120ns  (logic 4.102ns (40.5%)  route 6.018ns (59.5%))
+  Logic Levels:           10  (CARRY4=8 LUT6=2)
+
+Slack (MET) :             1.207ns  (required time - arrival time)
+  Source:                 u_uart/state_q_reg[1]/C
+  Destination:            u_uart/shift_q_reg[7]/CE
+  Path Group:             clk_100
+  Path Type:              Setup (Max at Slow Process Corner)
+  Data Path Delay:        8.411ns  (logic 1.020ns (12.1%)  route 7.391ns (87.9%))
+  Logic Levels:           3  (LUT4=1 LUT6=2)
+
+1. Slice Logic
+--------------
+
++-------------------------+------+-------+-----------+-------+
+|        Site Type        | Used | Fixed | Available | Util% |
++-------------------------+------+-------+-----------+-------+
+| Slice LUTs              | 1234 |     0 |     20800 |  5.93 |
+|   LUT as Logic          | 1170 |     0 |     20800 |  5.63 |
+|   LUT as Memory         |   64 |     0 |      9600 |  0.67 |
+| Slice Registers         |  980 |     0 |     41600 |  2.36 |
++-------------------------+------+-------+-----------+-------+

@@ -7,7 +7,7 @@ import type { EditorView } from "@codemirror/view";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { api } from "../api";
 import type { Cell, Document, FrontInfo, NotebookMeta, OpenedNotebook } from "../notebook/types";
-import { assetMarkdown, newCellId } from "../notebook/kinds";
+import { assetMarkdown, newCellId, starterFor } from "../notebook/kinds";
 import { insertAtCursor } from "../editor/create";
 import { Runs } from "./runs.svelte";
 import { Params } from "./params.svelte";
@@ -156,8 +156,8 @@ export class NotebookSession {
     return prev === "code" || next === "code";
   }
 
-  insert(index: number, lang: string): string {
-    const entry = { uid: uid(), cell: this.makeCell(lang) };
+  insert(index: number, lang: string, source = starterFor(lang)): string {
+    const entry = { uid: uid(), cell: this.makeCell(lang, source) };
     this.added.add(entry.uid);
     this.cells.splice(index, 0, entry);
     this.fixTextGlue();

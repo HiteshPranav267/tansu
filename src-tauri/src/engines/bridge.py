@@ -16,7 +16,7 @@ import sys
 import threading
 
 KEEP = ("image/png", "image/svg+xml", "text/html", "text/latex", "text/plain",
-        "application/vnd.tansu.schematic+svg")
+        "application/vnd.tansu.schematic+svg", "application/vnd.tansu.file+json")
 out_lock = threading.Lock()
 
 

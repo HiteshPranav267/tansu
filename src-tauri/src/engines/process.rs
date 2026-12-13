@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 /// A `Command` for `args[0]` with the rest as arguments. No shell is involved.
 pub fn command(args: &[String]) -> Command {
-    let mut cmd = Command::new(&args[0]);
+    let mut cmd = Command::new(resolve(&args[0]));
     cmd.args(&args[1..]);
     #[cfg(windows)]
     {
@@ -17,6 +17,28 @@ pub fn command(args: &[String]) -> Command {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     cmd
+}
+
+/// Tools installed with npm are `.cmd` files on Windows, which `Command`
+/// doesn't look for by itself. Everything else is left as written.
+#[cfg(windows)]
+fn resolve(name: &str) -> std::ffi::OsString {
+    let bare = !name.contains(['/', '\\', '.']);
+    let path = std::env::var_os("PATH").filter(|_| bare);
+    for dir in path.iter().flat_map(std::env::split_paths) {
+        if dir.join(format!("{name}.exe")).is_file() {
+            break;
+        }
+        let script = dir.join(format!("{name}.cmd"));
+        if script.is_file() {
+            return script.into_os_string();
+        }
+    }
+    name.into()
+}
+#[cfg(not(windows))]
+fn resolve(name: &str) -> std::ffi::OsString {
+    name.into()
 }
 
 /// Run to completion with a time limit; returns (success, stdout + stderr).

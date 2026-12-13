@@ -8,6 +8,11 @@ import InlineTable from "./InlineTable.svelte";
 import CalcCell from "./CalcCell.svelte";
 import ParamCell from "./ParamCell.svelte";
 import SerialCell from "./SerialCell.svelte";
+import ToolCell from "./ToolCell.svelte";
+import PhasorCell from "./PhasorCell.svelte";
+import NumFmtCell from "./NumFmtCell.svelte";
+import RegMapCell from "./RegMapCell.svelte";
+import FsmCell from "./FsmCell.svelte";
 import LogView from "../viewers/LogView.svelte";
 import type { NotebookSession } from "../../stores/session.svelte";
 
@@ -17,6 +22,8 @@ export interface BuiltinProps {
   session?: NotebookSession;
   /** The cell's id in the notebook. */
   id?: string;
+  /** The fence language, for engines that serve several (the calculators). */
+  lang?: string;
 }
 
 export const builtins: Record<string, Component<BuiltinProps>> = {
@@ -26,5 +33,10 @@ export const builtins: Record<string, Component<BuiltinProps>> = {
   calc: CalcCell,
   param: ParamCell,
   serial: SerialCell,
+  tools: ToolCell,
+  phasor: PhasorCell,
+  numfmt: NumFmtCell as Component<BuiltinProps>,
+  regmap: RegMapCell,
+  fsm: FsmCell,
   log: LogView as unknown as Component<BuiltinProps>,
 };

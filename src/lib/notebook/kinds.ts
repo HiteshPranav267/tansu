@@ -1,12 +1,17 @@
 // Cell types the "+" picker offers, and the short tags shown in the gutter.
 
+import { starter } from "../tools/core";
+import { TOOLS, toolFor } from "../tools/index";
+
 export interface CellKind {
   lang: string; // "" = text cell
   label: string;
   tag: string;
+  /** Heading in the picker. */
+  group: string;
 }
 
-export const CELL_KINDS: CellKind[] = [
+const BASIC: Omit<CellKind, "group">[] = [
   { lang: "", label: "Text", tag: "TXT" },
   { lang: "python", label: "Python", tag: "PY" },
   { lang: "systemverilog", label: "SystemVerilog", tag: "SV" },
@@ -29,6 +34,35 @@ export const CELL_KINDS: CellKind[] = [
   { lang: "firmware", label: "Build & flash", tag: "FW" },
 ];
 
+const MORE: CellKind[] = [
+  { lang: "regmap", label: "Register map", tag: "REG", group: "Digital" },
+  { lang: "fsm", label: "State machine", tag: "FSM", group: "Digital" },
+  { lang: "numfmt", label: "Number formats", tag: "NUM", group: "Digital" },
+  { lang: "netlist", label: "Netlist schematic", tag: "NET", group: "Digital" },
+  { lang: "phasor", label: "Phasors", tag: "PHA", group: "Power" },
+  { lang: "loadflow", label: "Load flow", tag: "FLOW", group: "Power" },
+  { lang: "scpi", label: "Instrument (SCPI)", tag: "SCPI", group: "Lab" },
+  ...TOOLS.map((t) => ({ lang: t.id, label: t.name, tag: t.id.slice(0, 4).toUpperCase(), group: t.group })),
+];
+
+export const CELL_KINDS: CellKind[] = [...BASIC.map((k) => ({ ...k, group: "" })), ...MORE];
+
+const STARTERS: Record<string, string> = {
+  regmap: "name  = UART\nwidth = 32\nbase  = 0x40000000\n\nCTRL    0x00  RW        Control\n  EN      0     RW  0     Enable\n  MODE    2:1   RW  0b01  Mode\nSTATUS  0x04  RO        Status\n  DONE    0     W1C       Done flag",
+  fsm: "name    = arbiter\ninputs  = req, done\noutputs = busy\nreset   = IDLE\n\nIDLE : busy = 0\nRUN  : busy = 1\nIDLE -> RUN  : req\nRUN  -> IDLE : done",
+  numfmt: "value = 0x3F80\nwidth = 16\nfrac  = 8",
+  phasor: "V = 230 V ∠ 0\nZ = 3 + j4 Ω\nI = V / Z\nS = V * conj(I)",
+  netlist: "module top (input clk, input [3:0] d, output reg [3:0] q);\n  always @(posedge clk) q <= q + d;\nendmodule",
+  loadflow: 'grid = pp.create_bus(net, vn_kv=110, name="Grid")\nload = pp.create_bus(net, vn_kv=20, name="Load")\npp.create_ext_grid(net, grid, vm_pu=1.02)\npp.create_transformer(net, grid, load, std_type="25 MVA 110/20 kV")\npp.create_load(net, load, p_mw=10, q_mvar=3)',
+  scpi: "# Run this once to list what is connected, then add: resource = USB0::…\n*IDN?",
+};
+
+/** The text a new cell of this kind starts with. */
+export function starterFor(lang: string): string {
+  const tool = toolFor(lang);
+  return tool ? starter(tool) : (STARTERS[lang] ?? "");
+}
+
 export function tagFor(lang: string): string {
   const k = CELL_KINDS.find((k) => k.lang === lang.toLowerCase());
   return k ? k.tag : lang.slice(0, 5).toUpperCase();
@@ -45,7 +79,7 @@ export function newCellId(taken: Set<string>): string {
 
 const EMBED_BY_EXT: Record<string, string> = {
   sr: "logic", kicad_sch: "kicad", kicad_pcb: "kicad", stl: "3d", step: "3d", stp: "3d",
-  pcap: "pcap", pcapng: "pcap", raw: "spice",
+  pcap: "pcap", pcapng: "pcap", raw: "spice", asc: "ltspice", rpt: "report",
 };
 
 /** Markdown to insert for an asset, by file type. */

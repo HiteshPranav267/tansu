@@ -84,7 +84,7 @@ export class Params {
       if (c.kind !== "code" || !runs.results[c.id]) continue;
       if (!names.some((n) => usesName(c.source, n))) continue;
       const choice = await engineFor(c.lang);
-      if (choice && choice.kind !== "builtin" && choice.found) void runs.run(c.id);
+      if (choice && choice.kind !== "builtin" && choice.found && !choice.manual) void runs.run(c.id);
     }
   }
 }

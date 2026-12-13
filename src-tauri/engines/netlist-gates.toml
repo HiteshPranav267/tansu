@@ -1,0 +1,15 @@
+# The same, mapped down to gates and flip-flops.
+id           = "netlist-gates"
+name         = "Gate-level schematic (Yosys + netlistsvg)"
+fences       = ["netlist-gates"]
+kind         = "subprocess"
+steps        = [
+  "yosys -q -f \"verilog -sv\" -p \"hierarchy -auto-top; synth -flatten -run coarse:; abc -g AND,OR,XOR,MUX; clean\" -b json -o {out}/netlist.json {file}",
+  "netlistsvg {out}/netlist.json -o {out}/netlist.svg",
+]
+file_ext     = ".sv"
+cwd          = "out"
+detect       = "netlistsvg --version"
+install_hint = "Needs two tools: Yosys (OSS CAD Suite, on PATH) and netlistsvg (npm install -g netlistsvg)."
+timeout_s    = 120
+outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/netlist.svg" }]

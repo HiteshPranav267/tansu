@@ -1,4 +1,4 @@
-"""Helpers for Tansu's `sympy`, `plot` and `schemdraw` cells.
+"""Helpers for Tansu's `sympy`, `plot`, `schemdraw`, `loadflow` and `scpi` cells.
 
 Tansu runs those cells in the notebook's Python kernel as
 `import tansu_helpers as _tansu; _tansu.plot_cell("<cell text>", globals())`,
@@ -388,3 +388,217 @@ def schemdraw_cell(src, ns):
     if isinstance(svg, bytes):
         svg = svg.decode("utf-8")
     display({"application/vnd.tansu.schematic+svg": svg, "text/plain": "<schematic>"}, raw=True)
+
+
+# --------------------------------------------------------------- load flow ---
+
+def loadflow_cell(src, ns):
+    """pandapower code; `net` is an empty network and `pp` is pandapower.
+    The power flow runs at the end, unless the cell ran one itself."""
+    import pandapower as pp
+    from IPython.display import HTML, display
+
+    env = dict(ns)
+    env.update(pp=pp, net=pp.create_empty_network())
+    exec(compile(src, "<loadflow>", "exec"), env)
+    net = env["net"]
+    if not len(net.bus):
+        raise ValueError("loadflow: add buses to `net` (pp.create_bus(net, vn_kv=20))")
+    if not net.get("converged"):
+        try:
+            pp.runpp(net, numba=False)
+        except pp.LoadflowNotConverged:
+            raise ValueError("the power flow did not converge: check the slack bus, loads and line data") from None
+    ns["net"] = net  # later python cells can use it
+
+    v_min, v_max = env.get("v_min", 0.95), env.get("v_max", 1.05)
+
+    def table(title, element, columns, check):
+        res = net.get(f"res_{element}")
+        if res is None or not len(res):
+            return
+        out = res[[c for c in columns if c in res]].round(4).rename(columns=columns)
+        names = net[element]["name"].reindex(out.index)
+        out.insert(0, "name", [n if isinstance(n, str) and n else f"{element} {i}" for i, n in names.items()])
+        out["check"] = [check(res.loc[i]) for i in res.index]
+        display(HTML(f"<p><b>{title}</b></p>{out.to_html(index=False, na_rep='')}"))
+
+    def volts(r):
+        return "low" if r.vm_pu < v_min else "high" if r.vm_pu > v_max else "ok"
+
+    def load(r):
+        return "overloaded" if r.loading_percent > 100 else "ok"
+
+    table("Buses", "bus", {"vm_pu": "V (pu)", "va_degree": "angle (°)", "p_mw": "P (MW)", "q_mvar": "Q (Mvar)"}, volts)
+    table("Lines", "line", {"p_from_mw": "P from (MW)", "q_from_mvar": "Q from (Mvar)", "i_ka": "I (kA)", "pl_mw": "loss (MW)", "loading_percent": "loading (%)"}, load)
+    table("Transformers", "trafo", {"p_hv_mw": "P hv (MW)", "q_hv_mvar": "Q hv (Mvar)", "pl_mw": "loss (MW)", "loading_percent": "loading (%)"}, load)
+    table("Slack", "ext_grid", {"p_mw": "P (MW)", "q_mvar": "Q (Mvar)"}, lambda r: "")
+    loss = sum(net[f"res_{e}"]["pl_mw"].sum() for e in ("line", "trafo") if len(net[f"res_{e}"]))
+    print(f"Losses {loss:.4g} MW")
+
+
+# ------------------------------------------------------------- instruments ---
+
+_VISA = {}  # one resource manager per backend
+
+
+def _seconds(text):
+    t = text.strip()
+    for unit, k in (("ms", 1e-3), ("min", 60.0), ("s", 1.0)):
+        if t.endswith(unit):
+            return float(t[: -len(unit)]) * k
+    return float(t)
+
+
+def _stamp():
+    import datetime
+    return datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+
+
+def _save_csv(name, header, rows, kind="csv"):
+    """Write assets/<name>.csv (never over an older file) and show it."""
+    import json
+    import os
+    import re
+    from IPython.display import display
+
+    base = re.sub(r"[^\w.-]+", "-", name).strip("-.") or "capture"
+    os.makedirs("assets", exist_ok=True)
+    n, path = 0, f"assets/{base}.csv"
+    while os.path.exists(path):
+        n += 1
+        path = f"assets/{base}-{n}.csv"
+    with open(path, "x", encoding="utf-8", newline="\n") as f:
+        f.write(",".join(header) + "\n")
+        for r in rows:
+            f.write(",".join(repr(v) if isinstance(v, float) else str(v).replace(",", ";") for v in r) + "\n")
+    display({"application/vnd.tansu.file+json": json.dumps({"kind": kind, "path": path}), "text/plain": path}, raw=True)
+    print(f"Saved {path}")
+
+
+def _waveform(inst, ch, idn):
+    """(times, volts) of one scope channel, in the maker's dialect."""
+    maker = idn.split(",")[0].upper()
+    if "TEKTRONIX" in maker:
+        inst.write(f"DATA:SOURCE CH{ch}")
+        inst.write("DATA:ENC RIBINARY;WIDTH 1")
+        dx, x0, dy, off, zero = (float(inst.query(f"WFMPRE:{q}?")) for q in ("XINCR", "XZERO", "YMULT", "YOFF", "YZERO"))
+        raw = inst.query_binary_values("CURVE?", datatype="b")
+        y = [(v - off) * dy + zero for v in raw]
+    elif "SIGLENT" in maker:
+        inst.write("CHDR OFF")
+        num = lambda q: float(inst.query(q).split()[-1].rstrip("VSa/s"))
+        vdiv, ofst, rate = num(f"C{ch}:VDIV?"), num(f"C{ch}:OFST?"), num("SARA?")
+        raw = inst.query_binary_values(f"C{ch}:WF? DAT2", datatype="b")
+        dx, x0 = 1.0 / rate, 0.0
+        y = [v * vdiv / 25.0 - ofst for v in raw]
+    else:  # Rigol and Keysight share these commands, with a different scaling
+        rigol = "RIGOL" in maker
+        inst.write(f":WAV:SOUR CHAN{ch}")
+        if rigol:
+            inst.write(":WAV:MODE NORM")
+        inst.write(":WAV:FORM BYTE")
+        p = [float(v) for v in inst.query(":WAV:PRE?").split(",")]
+        dx, x0, dy, yo, yr = p[4], p[5], p[7], p[8], p[9]
+        raw = inst.query_binary_values(":WAV:DATA?", datatype="B")
+        y = [(v - yo - yr) * dy if rigol else (v - yr) * dy + yo for v in raw]
+    return [x0 + i * dx for i in range(len(y))], y
+
+
+def scpi_cell(src, ns):
+    """Talk to an instrument, one line at a time.
+
+        resource = USB0::0x1AB1::0x04CE::DS1ZA1::INSTR    (leave out to list what is connected)
+        timeout  = 5 s                                    backend = @py      (optional)
+        *IDN?                                             a query prints its answer
+        VOLT {vout}                                       {name} takes a notebook variable
+        wait 0.5 s
+        repeat 20 every 0.5 s: MEAS:VOLT?, MEAS:CURR?     a table, saved in assets/
+        waveform 1                                        a scope channel, saved in assets/
+    """
+    import re
+    import time
+    import pyvisa
+
+    config, steps = {}, []
+    for n, raw in enumerate(src.splitlines(), 1):
+        line = re.sub(r"(^|\s)#(?!\d).*$", "", raw).strip()
+        if not line:
+            continue
+        m = re.match(r"(resource|timeout|backend)\s*=\s*(.+)$", line, re.I)
+        if m:
+            config[m[1].lower()] = m[2].strip()
+        else:
+            steps.append((n, line))
+
+    backend = config.get("backend", "")
+    if backend not in _VISA:
+        try:
+            _VISA[backend] = pyvisa.ResourceManager(backend)
+        except (ValueError, OSError):
+            if backend:
+                raise
+            _VISA[backend] = pyvisa.ResourceManager("@py")  # no NI/Keysight VISA installed
+    rm = _VISA[backend]
+    if "resource" not in config:
+        found = rm.list_resources()
+        print("Connected instruments:" if found else "No instruments found. Check the cable, the driver and that the instrument is on.")
+        for r in found:
+            print(f"  resource = {r}")
+        return
+
+    def fill(text):
+        def value(m):
+            if m[1] not in ns:
+                raise NameError(f"{{{m[1]}}} isn't defined in this notebook")
+            v = ns[m[1]]
+            return f"{v:g}" if isinstance(v, float) else str(v)
+        return re.sub(r"\{(\w+)\}", value, text)
+
+    inst = rm.open_resource(config["resource"])
+    try:
+        inst.timeout = 1000 * _seconds(config.get("timeout", "5 s"))
+        inst.read_termination = "\n"
+        inst.write_termination = "\n"
+        idn = inst.query("*IDN?").strip()
+        print(idn)
+        for n, line in steps:
+            line = fill(line)
+            if line.upper() == "*IDN?":
+                continue  # already shown
+            m = re.match(r"wait\s+(.+)$", line, re.I)
+            if m:
+                time.sleep(_seconds(m[1]))
+                continue
+            m = re.match(r"repeat\s+(\d+)(?:\s+every\s+([^:]+?))?\s*:\s*(.+)$", line, re.I)
+            if m:
+                count, every = int(m[1]), _seconds(m[2] or "0")
+                queries = [q.strip() for q in m[3].split(",") if q.strip()]
+                if not all(q.endswith("?") for q in queries):
+                    raise ValueError(f"line {n}: repeat takes queries, which end in ?")
+                rows, t0 = [], time.monotonic()
+                for k in range(count):
+                    time.sleep(max(0.0, t0 + k * every - time.monotonic()))
+                    t = round(time.monotonic() - t0, 4)
+                    row = [t]
+                    for q in queries:
+                        a = inst.query(q).strip()
+                        try:
+                            row.append(float(a))
+                        except ValueError:
+                            row.append(a)
+                    rows.append(row)
+                _save_csv(f"scpi-{_stamp()}", ["time (s)", *(q.rstrip("?") for q in queries)], rows)
+                continue
+            m = re.match(r"waveform\s+(?:ch(?:an(?:nel)?)?)?\s*(\d)$", line, re.I)
+            if m:
+                t, y = _waveform(inst, m[1], idn)
+                _save_csv(f"scope-ch{m[1]}-{_stamp()}", ["Time (s)", f"CH{m[1]} (V)"], zip(t, y), "scope")
+                continue
+            if "?" in line:
+                print(f"{line}  →  {inst.query(line).strip()}")
+            else:
+                inst.write(line)
+                print(line)
+    finally:
+        inst.close()

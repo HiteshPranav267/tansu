@@ -12,3 +12,5 @@ install_hint = "Install Tcl (e.g. MSYS2: pacman -S tcl, or Magicsplat Tcl) and a
 timeout_s    = 1800
 priority     = 0
 outputs      = [{ type = "log" }, { type = "log", glob = "{out}/*.rpt" }, { type = "log", glob = "{out}/*.log" }, { type = "table", glob = "{out}/*.csv" }]
+# Acts on the outside world: only ever runs when you press Run.
+manual       = true

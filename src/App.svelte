@@ -17,6 +17,7 @@
   import Dialog from "./lib/components/Dialog.svelte";
   import TemplatePicker from "./lib/components/TemplatePicker.svelte";
   import ExportDialog from "./lib/components/ExportDialog.svelte";
+  import QuickTools from "./lib/components/QuickTools.svelte";
   import ContextMenu from "./lib/components/ContextMenu.svelte";
   import { newNotebook } from "./lib/stores/fileops";
 
@@ -45,7 +46,7 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    if (!e.ctrlKey || e.altKey || app.dialog || app.templateFolder || app.exportReq) return;
+    if (!e.ctrlKey || e.altKey || app.dialog || app.templateFolder || app.exportReq || app.quickTool) return;
     const k = e.key.toLowerCase();
     if (e.shiftKey) {
       if (k !== "f") return;
@@ -107,6 +108,7 @@
 <Dialog />
 <TemplatePicker />
 <ExportDialog />
+<QuickTools />
 <ContextMenu />
 {#if review.session}<ReviewSession />{/if}
 

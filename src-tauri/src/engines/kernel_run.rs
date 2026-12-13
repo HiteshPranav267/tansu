@@ -185,6 +185,23 @@ fn data_output(data: &Value, req: &Request, n: &mut usize) -> Option<Output> {
             path,
         });
     }
+    // A data file the helper saved in `assets/` (a captured waveform): show it
+    // with the viewer for its kind.
+    if let Some(f) = data.get("application/vnd.tansu.file+json") {
+        let f: Value = match f {
+            Value::String(t) => serde_json::from_str(t).ok()?,
+            v => v.clone(),
+        };
+        let (kind, path) = (f["kind"].as_str()?, f["path"].as_str()?);
+        let name = path.strip_prefix("assets/")?;
+        if name.contains(['/', '\\', ':']) || !req.bundle.join("assets").join(name).is_file() {
+            return None;
+        }
+        return Some(Output::File {
+            kind: kind.into(),
+            path: path.into(),
+        });
+    }
     if let Some(b64) = s("image/png") {
         let bytes = jupyter::base64_decode(&b64)?;
         *n += 1;

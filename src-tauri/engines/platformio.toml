@@ -13,3 +13,5 @@ timeout_s    = 900
 priority     = 10
 attrs        = ["project", "env", "target", "port"]
 outputs      = [{ type = "log" }]
+# Acts on the outside world: only ever runs when you press Run.
+manual       = true

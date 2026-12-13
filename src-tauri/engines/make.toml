@@ -10,3 +10,5 @@ install_hint = "Install GNU Make (MSYS2: pacman -S make) and add it to PATH."
 timeout_s    = 600
 attrs        = ["target"]
 outputs      = [{ type = "log" }]
+# Acts on the outside world: only ever runs when you press Run.
+manual       = true

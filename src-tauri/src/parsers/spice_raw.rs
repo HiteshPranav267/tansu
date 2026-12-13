@@ -3,6 +3,11 @@
 //! A file holds one or more plots (`.op`, `.tran`, `.ac` …). Each has a text
 //! header (`Plotname:`, `Flags: real|complex`, `No. Variables:`, the variable
 //! list) followed by `Values:` (text) or `Binary:` (little-endian doubles).
+//!
+//! LTspice writes the same thing with its own habits: the header is usually
+//! UTF-16, signals are 32-bit floats beside a 64-bit time, a negative time
+//! marks a point its compression kept, "fastaccess" files store one variable
+//! after another, and `.step` runs follow each other in one plot.
 
 use serde::Serialize;
 
@@ -22,6 +27,11 @@ pub struct RawPlot {
     pub name: String,
     pub complex: bool,
     pub points: usize,
+    /// LTspice `.step`: several runs in one file.
+    pub stepped: bool,
+    /// LTspice "fastaccess": stored variable by variable.
+    #[serde(skip)]
+    fast: bool,
     /// The first variable is the x axis (time, frequency, sweep).
     pub vars: Vec<RawVar>,
 }
@@ -30,6 +40,14 @@ pub struct RawPlot {
 const MAX_VALUES: usize = 8_000_000;
 
 pub fn parse(bytes: &[u8]) -> Result<Vec<RawPlot>, String> {
+    let ascii;
+    let bytes = match narrow_header(bytes) {
+        Some(b) => {
+            ascii = b;
+            &ascii[..]
+        }
+        None => bytes,
+    };
     let mut plots = Vec::new();
     let mut pos = 0;
     let mut budget = MAX_VALUES;
@@ -42,7 +60,7 @@ pub fn parse(bytes: &[u8]) -> Result<Vec<RawPlot>, String> {
             break;
         }
         let (plot, next) = parse_plot(bytes, pos, &mut budget)?;
-        plots.push(plot);
+        plots.extend(split_steps(plot));
         if next <= pos {
             break;
         }
@@ -55,6 +73,88 @@ pub fn parse(bytes: &[u8]) -> Result<Vec<RawPlot>, String> {
         return Err("no plots in this .raw file".into());
     }
     Ok(plots)
+}
+
+/// UTF-16 header (LTspice XVII and later) → the same file with a UTF-8 one.
+fn narrow_header(bytes: &[u8]) -> Option<Vec<u8>> {
+    let start = if bytes.starts_with(&[0xFF, 0xFE]) {
+        2
+    } else {
+        0
+    };
+    let wide = |s: &str| {
+        s.encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<u8>>()
+    };
+    if !bytes[start..].starts_with(&wide("Title:")) {
+        return None;
+    }
+    let find = |s: &str| {
+        let w = wide(s);
+        bytes[start..]
+            .windows(w.len())
+            .step_by(2)
+            .position(|x| x == w)
+            .map(|i| start + 2 * i + w.len())
+    };
+    let text = |b: &[u8]| {
+        String::from_utf16_lossy(
+            &b.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| u16::from_le_bytes(*c))
+                .collect::<Vec<_>>(),
+        )
+    };
+    // Binary data starts right after the marker's line; text values are UTF-16 too.
+    match find("Binary:\n") {
+        Some(end) => {
+            let mut out = text(&bytes[start..end]).into_bytes();
+            out.extend_from_slice(&bytes[end..]);
+            Some(out)
+        }
+        None => Some(text(&bytes[start..]).into_bytes()),
+    }
+}
+
+/// A stepped run starts its x axis again: give every run its own plot.
+fn split_steps(mut plot: RawPlot) -> Vec<RawPlot> {
+    if !plot.stepped {
+        return vec![plot];
+    }
+    let x = &plot.vars[0].re;
+    let dir = (x.last().copied().unwrap_or(0.0) - x.first().copied().unwrap_or(0.0)).signum();
+    let mut cuts = vec![0];
+    cuts.extend((1..x.len()).filter(|&i| (x[i] - x[i - 1]) * dir < 0.0));
+    cuts.push(x.len());
+    let many = cuts.len() - 1;
+    if many < 2 {
+        plot.stepped = false;
+        return vec![plot];
+    }
+    cuts.windows(2)
+        .take(40)
+        .enumerate()
+        .map(|(i, w)| RawPlot {
+            title: plot.title.clone(),
+            name: format!("{} · run {} of {many}", plot.name, i + 1),
+            complex: plot.complex,
+            stepped: true,
+            fast: false,
+            points: w[1] - w[0],
+            vars: plot
+                .vars
+                .iter()
+                .map(|v| RawVar {
+                    name: v.name.clone(),
+                    kind: v.kind.clone(),
+                    re: v.re[w[0]..w[1]].to_vec(),
+                    im: v.im.as_ref().map(|m| m[w[0]..w[1]].to_vec()),
+                })
+                .collect(),
+        })
+        .collect()
 }
 
 fn read_line(bytes: &[u8], pos: &mut usize) -> Option<String> {
@@ -85,6 +185,8 @@ fn parse_plot(
         name: String::new(),
         complex: false,
         points: 0,
+        stepped: false,
+        fast: false,
         vars: vec![],
     };
     let mut n_vars = 0usize;
@@ -100,7 +202,12 @@ fn parse_plot(
         match key.as_str() {
             "title" => plot.title = val,
             "plotname" => plot.name = val,
-            "flags" => plot.complex = val.to_lowercase().contains("complex"),
+            "flags" => {
+                let flags = val.to_lowercase();
+                plot.complex = flags.contains("complex");
+                plot.stepped = flags.contains("stepped");
+                plot.fast = flags.contains("fastaccess");
+            }
             "no. variables" => n_vars = val.parse().map_err(|_| "bad variable count")?,
             "no. points" => plot.points = val.parse().map_err(|_| "bad point count")?,
             "variables" => {
@@ -157,22 +264,52 @@ fn var(parts: &[&str]) -> RawVar {
 }
 
 fn read_binary(bytes: &[u8], pos: usize, plot: &mut RawPlot, want: usize) -> Result<usize, String> {
-    let width = if plot.complex { 16 } else { 8 };
-    let row = width * plot.vars.len();
-    let have = (bytes.len() - pos) / row;
+    let n_vars = plot.vars.len();
+    let left = bytes.len() - pos;
+    let wide = if plot.complex { 16 } else { 8 };
+    // LTspice keeps real signals as 32-bit floats unless asked for doubles:
+    // the size of the data says which.
+    let small = !plot.complex
+        && n_vars > 1
+        && left < plot.points * wide * n_vars
+        && left >= plot.points * (8 + 4 * (n_vars - 1));
+    let width = |i: usize| if small && i > 0 { 4 } else { wide };
+    let row: usize = (0..n_vars).map(width).sum();
+    let have = left / row;
     let n = want.min(have);
     let f = |at: usize| {
         let mut b = [0u8; 8];
         b.copy_from_slice(&bytes[at..at + 8]);
         f64::from_le_bytes(b)
     };
-    for p in 0..n {
-        for (i, v) in plot.vars.iter_mut().enumerate() {
-            let at = pos + p * row + i * width;
-            v.re.push(f(at));
+    let single = |at: usize| {
+        let mut b = [0u8; 4];
+        b.copy_from_slice(&bytes[at..at + 4]);
+        f64::from(f32::from_le_bytes(b))
+    };
+    let fast = plot.fast && have >= plot.points;
+    let total = plot.points;
+    let mut offset = 0; // of this variable within a row
+    for (i, v) in plot.vars.iter_mut().enumerate() {
+        let w = width(i);
+        for p in 0..n {
+            let at = pos
+                + if fast {
+                    offset * total + p * w
+                } else {
+                    p * row + offset
+                };
+            v.re.push(if w == 4 { single(at) } else { f(at) });
             if let Some(im) = &mut v.im {
                 im.push(f(at + 8));
             }
+        }
+        offset += w;
+    }
+    // Compressed LTspice runs flag some time points with a minus sign.
+    if plot.vars[0].kind == "time" {
+        for t in &mut plot.vars[0].re {
+            *t = t.abs();
         }
     }
     Ok(pos + plot.points.min(have) * row)
@@ -262,5 +399,47 @@ mod tests {
         let p = &parse(&b).unwrap()[0];
         assert_eq!(p.vars[0].kind, "time");
         assert_eq!(p.vars[1].re, vec![0.0, 0.5, 0.75]);
+    }
+
+    /// Header text as UTF-16, then (time f64, value f32) rows, like LTspice.
+    fn ltspice(flags: &str, rows: &[(f64, f32)], fast: bool) -> Vec<u8> {
+        let head = format!("Title: * C:\\x.asc\nDate: today\nPlotname: Transient Analysis\nFlags: {flags}\nNo. Variables: 2\nNo. Points: {}\nOffset: 0.0\nCommand: Linear Technology Corporation LTspice XVII\nVariables:\n\t0\ttime\ttime\n\t1\tV(µout)\tvoltage\nBinary:\n", rows.len());
+        let mut b: Vec<u8> = head.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        if fast {
+            b.extend(rows.iter().flat_map(|r| r.0.to_le_bytes()));
+            b.extend(rows.iter().flat_map(|r| r.1.to_le_bytes()));
+        } else {
+            for (t, v) in rows {
+                b.extend(t.to_le_bytes());
+                b.extend(v.to_le_bytes());
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn ltspice_utf16_floats_and_compressed_time() {
+        let rows = [(0.0, 0.0f32), (-1e-3, 0.5), (2e-3, 0.75)];
+        for (flags, fast) in [("real forward", false), ("real forward fastaccess", true)] {
+            let p = &parse(&ltspice(flags, &rows, fast)).unwrap()[0];
+            assert_eq!(p.vars[0].re, vec![0.0, 1e-3, 2e-3]);
+            assert_eq!(p.vars[1].name, "V(µout)");
+            assert_eq!(p.vars[1].re, vec![0.0, 0.5, 0.75]);
+        }
+    }
+
+    #[test]
+    fn ltspice_stepped_runs_become_plots() {
+        let rows = [
+            (0.0, 1.0f32),
+            (1.0, 2.0),
+            (0.0, 3.0),
+            (0.5, 4.0),
+            (1.0, 5.0),
+        ];
+        let p = parse(&ltspice("real forward stepped", &rows, false)).unwrap();
+        assert_eq!(p.iter().map(|p| p.points).collect::<Vec<_>>(), [2, 3]);
+        assert_eq!(p[1].name, "Transient Analysis · run 2 of 2");
+        assert_eq!(p[1].vars[1].re, vec![3.0, 4.0, 5.0]);
     }
 }

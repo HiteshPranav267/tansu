@@ -1,0 +1,7 @@
+# The calculators: one per fence, all drawn in the app (src/lib/tools).
+id      = "tools"
+name    = "Calculators"
+fences  = ["converter", "perunit", "motor", "transformer", "battery", "filter", "comms", "antenna", "device",
+           "trace", "microstrip", "divider", "eseries", "bands", "wire", "convert"]
+kind    = "builtin"
+outputs = []

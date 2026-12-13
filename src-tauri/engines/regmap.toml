@@ -1,0 +1,6 @@
+# Register map: bit-field diagrams, C header, SystemVerilog package, Markdown.
+id      = "regmap"
+name    = "Register map"
+fences  = ["regmap"]
+kind    = "builtin"
+outputs = []

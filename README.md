@@ -148,7 +148,7 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 - [x] **6** Templates, tasks, weekly reports, export, citations, part cards
 - [x] **7** Flashcards and daily review
 - [x] **8** Lab tools: serial monitor, scope and logic captures, S-parameters, packets, 3D, KiCad
-- [ ] **9** Toolkits: registers, FSMs, filters, power, devices, instruments
+- [x] **9** Toolkits: registers, FSMs, filters, power, devices, instruments
 - [ ] **10** Jupyter import/export, history, graph view, encryption, installers
 - [ ] **11** Phone and tablet apps with local sync
 

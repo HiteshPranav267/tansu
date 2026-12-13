@@ -9,3 +9,5 @@ detect       = "vivado -version"
 install_hint = "Install Vivado and add its bin folder to PATH."
 timeout_s    = 3600
 outputs      = [{ type = "log" }]
+# Acts on the outside world: only ever runs when you press Run.
+manual       = true

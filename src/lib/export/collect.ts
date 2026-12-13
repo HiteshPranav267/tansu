@@ -10,7 +10,15 @@ import { formatSI } from "../si";
 import { engineFor } from "../stores/runs.svelte";
 import { parseCsv } from "../parsers/csv";
 import { stripAnsi, applyCarriageReturns } from "../render/sanitize";
-import { mermaidSvg, wavedromSvg, type DiagramColors } from "../render/diagrams";
+import { mermaidSvg, PRINT_LINES, wavedromSvg, type DiagramColors } from "../render/diagrams";
+import { phasorSvg, plotSvg, registerSvg, type PlotColors } from "../render/plots";
+import { mermaid as fsmDiagram, parseFsm } from "../digital/fsm";
+import { parseNumCell, readings } from "../digital/numfmt";
+import { hex, parseRegMap } from "../digital/regmap";
+import { runTool, toolContext } from "../tools/context";
+import { toolFor } from "../tools/index";
+import { arrows, phasorRows } from "../tools/phasor-view";
+import { evaluate } from "../tools/phasors";
 
 export type Out =
   | { t: "text"; text: string; error?: boolean }
@@ -109,7 +117,21 @@ function showParam(p: ParamValue): string {
   return typeof p.value === "number" ? formatSI(p.value, p.unit ?? null) : String(p.value);
 }
 
-async function builtinOut(id: string, source: string, params: ParamValue[], colors: DiagramColors): Promise<Out[]> {
+/** A calculator's results: values, tables, plots. Generated code stays in the notebook. */
+async function toolOut(lang: string, source: string, path: string, params: ParamValue[], c: PlotColors): Promise<Out[]> {
+  const tool = toolFor(lang);
+  if (!tool) return [];
+  const r = await runTool(tool, source, toolContext(path, params));
+  const out: Out[] = [];
+  if (r.rows?.length) out.push({ t: "table", header: [tool.name, "", ""], rows: r.rows.map((x) => [x.name, x.value, x.note ?? ""]) });
+  for (const t of r.tables ?? []) out.push({ t: "table", header: t.header, rows: t.rows });
+  for (const p of r.plots ?? []) out.push({ t: "note", text: p.title }, { t: "svg", svg: plotSvg(p, c) });
+  for (const n of r.notes ?? []) out.push({ t: "note", text: n });
+  return out;
+}
+
+async function builtinOut(id: string, lang: string, source: string, path: string, params: ParamValue[], colors: DiagramColors): Promise<Out[]> {
+  const c: PlotColors = { ...colors, ...PRINT_LINES };
   try {
     switch (id) {
       case "mermaid":
@@ -130,6 +152,30 @@ async function builtinOut(id: string, source: string, params: ParamValue[], colo
         const names = new Set(collectDecls([{ kind: "code", lang: "param", source }]).map((d) => d.name));
         const rows = params.filter((p) => names.has(p.name)).map((p) => [p.name, showParam(p)]);
         return [{ t: "table", header: ["Parameter", "Value"], rows }];
+      }
+      case "tools":
+        return await toolOut(lang, source, path, params, c);
+      case "phasor": {
+        const lines = evaluate(source, toolContext(null, params).param);
+        const a = arrows(lines);
+        const rows = phasorRows(source, lines).map((r) => (r.error ? [r.name, `error: ${r.error}`, ""] : [r.name, r.polar, r.rect]));
+        return [{ t: "table", header: ["Phasor", "Polar", "Rectangular"], rows }, ...(a.length ? [{ t: "svg" as const, svg: phasorSvg(a, c) }] : [])];
+      }
+      case "numfmt":
+        return [{ t: "table", header: ["Reading", "Value"], rows: readings(parseNumCell(source)).map((r) => [r.name, r.value]) }];
+      case "regmap": {
+        const map = parseRegMap(source);
+        return map.registers.flatMap((r): Out[] => [
+          { t: "note", text: `${hex(r.offset)} ${r.name} (${r.access}) ${r.text}`.trim() },
+          { t: "svg", svg: registerSvg(r, map.width, c) },
+          ...(r.fields.length
+            ? [{ t: "table" as const, header: ["Bits", "Field", "Access", "Reset", "Description"], rows: r.fields.map((f) => [f.hi === f.lo ? `${f.hi}` : `${f.hi}:${f.lo}`, f.name, f.access, hex(f.reset, 1), f.text]) }]
+            : []),
+        ]);
+      }
+      case "fsm": {
+        const f = parseFsm(source);
+        return [...f.problems.map((p): Out => ({ t: "text", text: p, error: true })), { t: "svg", svg: await mermaidSvg(fsmDiagram(f), colors, false) }];
       }
       case "log":
         return [{ t: "text", text: clip(source) }];
@@ -166,7 +212,7 @@ export async function collect(paths: string[], opts: CollectOptions): Promise<Ex
       const choice = await engineFor(c.lang);
       if (choice?.kind === "builtin") {
         // Diagrams and tables are the content itself: never show their source.
-        const out = await builtinOut(choice.id, c.source, params, opts.colors);
+        const out = await builtinOut(choice.id, c.lang, c.source, path, params, opts.colors);
         const showSource = opts.code && ["calc", "param"].includes(choice.id) && out.length === 0;
         blocks.push({ t: "code", lang: c.lang, source: showSource ? c.source : "", out, builtin: true });
       } else {

@@ -112,7 +112,7 @@
     <!-- Drawn in the app. Click the drawing to edit its source. -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="builtin" class:editing onclick={onBuiltinClick}>
-      <Builtin {source} {session} {id} />
+      <Builtin {source} {session} {id} {lang} />
     </div>
   {:else if missing && engine}
     <div class="missing" role="note">

@@ -53,6 +53,7 @@ pub fn run() {
             commands::notebook::restore_snapshot,
             commands::assets::save_asset_bytes,
             commands::assets::import_asset_files,
+            commands::assets::save_generated,
             commands::search::search,
             commands::search::list_notes,
             commands::search::backlinks,

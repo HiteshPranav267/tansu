@@ -50,6 +50,8 @@ class AppStore {
   menu = $state<Menu | null>(null);
   /** The "new notebook" template picker, open for this folder. */
   templateFolder = $state<string | null>(null);
+  /** Quick tools window: the open tool's id. */
+  quickTool = $state<string | null>(null);
   /** The export dialog, open for these notebooks. */
   exportReq = $state<{ paths: string[]; title?: string } | null>(null);
 

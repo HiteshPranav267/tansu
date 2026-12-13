@@ -9,6 +9,7 @@
 //! Names come from earlier lines, notebook parameters, and the vault's
 //! formula & constants library.
 
+mod bench;
 mod eval;
 pub mod format;
 mod funcs;
