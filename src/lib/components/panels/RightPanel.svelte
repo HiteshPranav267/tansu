@@ -1,14 +1,16 @@
 <script lang="ts">
-  // Right panel (Ctrl+J): Outline, Backlinks and Properties of the open notebook.
+  // Right panel (Ctrl+J): Outline, Backlinks, Flashcards and Properties of the open notebook.
   import { api, type Backlink } from "../../api";
   import { app, type RightTab } from "../../stores/app.svelte";
   import { headings } from "../../render/markdown";
+  import FlashcardsTab from "./FlashcardsTab.svelte";
   import { countWords } from "../../text";
 
   const tabs: { id: RightTab; label: string }[] = [
     { id: "outline", label: "Outline" },
     { id: "backlinks", label: "Backlinks" },
-    { id: "properties", label: "Properties" },
+    { id: "cards", label: "Cards" },
+    { id: "properties", label: "Info" },
   ];
 
   const s = $derived(app.session);
@@ -89,6 +91,8 @@
       {:else}
         <p class="hint">No other notebook links here yet. Write [[{s.title}]] somewhere to link it.</p>
       {/if}
+    {:else if app.rightTab === "cards"}
+      <FlashcardsTab path={s.path} />
     {:else}
       <dl class="props">
         {#each props as [k, v] (k)}

@@ -220,6 +220,52 @@ export interface PartCard {
   datasheet: string | null;
 }
 
+// ---- Review: flashcards, traps, the bench ----
+
+export interface CardItem {
+  /** Unique across the vault. */
+  id: string;
+  path: string;
+  title: string;
+  workspace: string;
+  tags: string[];
+  /** Identifies the card within its notebook. */
+  key: string;
+  line: number;
+  question: string;
+  answer: string;
+  section: string | null;
+  /** Null until the first review. */
+  due: string | null;
+  isDue: boolean;
+  /** Times answered "Again". */
+  wrong: number;
+  mistake: string | null;
+  /** Days until the next review for Again, Hard, Good, Easy. */
+  intervals: [number, number, number, number];
+}
+
+export interface TrapItem {
+  path: string;
+  title: string;
+  workspace: string;
+  trap: { line: number; title: string; text: string; tags: string[]; section: string | null };
+}
+
+export interface DayCount {
+  day: string;
+  count: number;
+}
+
+export interface ReviewOverview {
+  cards: CardItem[];
+  traps: TrapItem[];
+  stale: { path: string; title: string; workspace: string; days: number }[];
+  /** First day of the 12-week heatmap (a Monday). */
+  from: string;
+  activity: DayCount[];
+}
+
 // ---- Export ----
 
 export type ExportFormat = "pdf" | "html" | "docx";
@@ -314,6 +360,12 @@ export const api = {
     invoke<{ path: string; days: number }>("compile_week", { workspace, day, folder }),
   getReferences: () => invoke<Reference[]>("get_references"),
   partCard: (name: string) => invoke<PartCard | null>("part_card", { name }),
+
+  reviewOverview: (today: string) => invoke<ReviewOverview>("review_overview", { today }),
+  gradeCard: (path: string, key: string, grade: number, today: string) =>
+    invoke<CardItem>("grade_card", { path, key, grade, today }),
+  tagMistake: (path: string, key: string, kind: string, today: string) =>
+    invoke<void>("tag_mistake", { path, key, kind, today }),
 
   exportTools: () => invoke<ExportTools>("export_tools"),
   /** Build an export; returns a job id. */

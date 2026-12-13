@@ -146,7 +146,7 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 - [x] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF
 - [x] **5** Sliders, SPICE, SymPy, plot presets, unit calculator, logs
 - [x] **6** Templates, tasks, weekly reports, export, citations, part cards
-- [ ] **7** Flashcards and daily review
+- [x] **7** Flashcards and daily review
 - [ ] **8** Jupyter import/export, history, graph view, installers
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>

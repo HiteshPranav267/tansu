@@ -19,7 +19,7 @@ import { allFolderPaths } from "../tree";
 import { slugify } from "../render/markdown";
 
 export type RailView = "vault" | "search" | "tasks" | "review" | "graph" | "settings";
-export type RightTab = "outline" | "backlinks" | "properties";
+export type RightTab = "outline" | "backlinks" | "cards" | "properties";
 
 export type Dialog =
   | { kind: "prompt"; title: string; label: string; value: string; ok: string; run: (v: string) => Promise<void> }
@@ -38,6 +38,8 @@ class AppStore {
   error = $state<string | null>(null);
 
   railView = $state<RailView>("vault");
+  /** The review bench fills the main area instead of the notebook. */
+  benchOpen = $state(false);
   sidebarOpen = $state(true);
   rightOpen = $state(false);
   rightTab = $state<RightTab>("outline");
@@ -141,6 +143,7 @@ class AppStore {
     await this.session?.flush();
     await api.closeVault();
     this.tree = null;
+    this.benchOpen = false;
     this.session = null;
     this.selectedPath = null;
     this.notes = [];
@@ -169,6 +172,7 @@ class AppStore {
   }
 
   async selectNotebook(path: string, heading?: string | null) {
+    this.benchOpen = false;
     if (this.session?.path !== path) {
       try {
         await this.session?.flush();
@@ -220,11 +224,19 @@ class AppStore {
   }
 
   showRail(view: RailView) {
-    if (this.railView === view && this.sidebarOpen) this.sidebarOpen = false;
+    const bench = view === "review";
+    if (this.railView === view && this.sidebarOpen && this.benchOpen === bench) this.sidebarOpen = false;
     else {
       this.railView = view;
       this.sidebarOpen = true;
+      this.benchOpen = bench;
     }
+  }
+
+  /** Unlike the rail icon, this never closes anything. */
+  showBench() {
+    this.railView = "review";
+    this.benchOpen = true;
   }
 
   /** The folder new notebooks go into: the open notebook's folder, else the workspace. */

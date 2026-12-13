@@ -3,6 +3,7 @@
 
 import { api, localToday } from "./api";
 import { app } from "./stores/app.svelte";
+import { review } from "./stores/review.svelte";
 import { moveItem, newFolder, newNotebook, renameItem } from "./stores/fileops";
 
 export interface Command {
@@ -72,6 +73,31 @@ export const commands: Command[] = [
   { id: "week.compile", label: "Compile weekly report (this week)", when: hasWorkspace, run: () => compileReport(0) },
   { id: "week.compile.last", label: "Compile weekly report (last week)", when: hasWorkspace, run: () => compileReport(1) },
   { id: "view.tasks", label: "Show tasks", when: hasVault, run: () => app.showRail("tasks") },
+  { id: "review.start", label: "Review due cards", when: hasVault, run: () => review.start() },
+  {
+    id: "review.note",
+    label: "Review this notebook's cards",
+    when: hasNote,
+    run: () => review.start({ kind: "note", name: app.session!.path }),
+  },
+  {
+    id: "view.bench",
+    label: "Show review bench",
+    when: hasVault,
+    run: () => {
+      review.tab = "bench";
+      app.showBench();
+    },
+  },
+  {
+    id: "view.mistakes",
+    label: "Show mistake log",
+    when: hasVault,
+    run: () => {
+      review.tab = "mistakes";
+      app.showBench();
+    },
+  },
   { id: "ws.new", label: "New workspace", when: hasVault, run: () => newFolder(null) },
   { id: "nb.rename", label: "Rename notebook", when: hasNote, run: () => renameItem(app.session!.path) },
   { id: "nb.move", label: "Move notebook to…", when: hasNote, run: () => moveItem(app.session!.path) },

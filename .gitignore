@@ -17,3 +17,6 @@ Thumbs.db
 
 # cell outputs written while testing the sample vault
 dev-vault/**/outputs/
+
+# review history made while testing the sample vault
+dev-vault/.tansu/reviews.jsonl

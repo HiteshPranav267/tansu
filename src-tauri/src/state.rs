@@ -6,6 +6,7 @@ use std::sync::{Mutex, MutexGuard};
 use crate::engines::Engines;
 use crate::error::{AppError, AppResult};
 use crate::index::VaultIndex;
+use crate::review::ReviewStore;
 use crate::settings::{self, Settings};
 
 pub struct AppState {
@@ -14,6 +15,8 @@ pub struct AppState {
     inner: Mutex<Inner>,
     /// Titles, links and the search index. `None` while it is being built.
     pub index: Mutex<Option<VaultIndex>>,
+    /// Flashcard history. Lock `index` first when both are needed.
+    pub reviews: Mutex<Option<ReviewStore>>,
     /// Watches the vault folder; dropping it stops watching.
     pub watcher: Mutex<Option<notify::RecommendedWatcher>>,
     /// Engine detection cache, running cells and Jupyter kernels.
@@ -47,6 +50,7 @@ impl AppState {
 
         Self {
             index: Mutex::new(None),
+            reviews: Mutex::new(None),
             watcher: Mutex::new(None),
             engines: Engines::default(),
             inner: Mutex::new(Inner {

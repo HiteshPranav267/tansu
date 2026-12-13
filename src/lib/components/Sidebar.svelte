@@ -3,16 +3,11 @@
   import { FolderOpen, FilePlus, FolderPlus } from "@lucide/svelte";
   import { newFolder, newNotebook } from "../stores/fileops";
   import SearchPanel from "./panels/SearchPanel.svelte";
+  import ReviewPanel from "./panels/ReviewPanel.svelte";
   import TasksPanel from "./panels/TasksPanel.svelte";
   import { app } from "../stores/app.svelte";
   import FileTree from "./FileTree.svelte";
   import SettingsPanel from "./SettingsPanel.svelte";
-
-  // Which later phase builds each view not done yet.
-  const upcoming: Record<string, { title: string; phase: number; note: string }> = {
-    review: { title: "Review", phase: 7, note: "Flashcards due today and the review bench." },
-    graph: { title: "Graph", phase: 10, note: "Links between notebooks, drawn like a PCB." },
-  };
 
   // `$derived` recomputes automatically whenever the values it reads change.
   const workspace = $derived(app.tree?.workspaces.find((w) => w.name === app.activeWorkspace));
@@ -71,16 +66,15 @@
   {:else if app.railView === "tasks"}
     <header class="head"><span class="label">Tasks</span></header>
     <div class="scroll"><TasksPanel /></div>
+  {:else if app.railView === "review"}
+    <header class="head"><span class="label">Review</span></header>
+    <div class="scroll"><ReviewPanel /></div>
   {:else if app.railView === "settings"}
     <header class="head"><span class="label">Settings</span></header>
     <div class="scroll"><SettingsPanel /></div>
   {:else}
-    {@const u = upcoming[app.railView]}
-    <header class="head"><span class="label">{u.title}</span></header>
-    <div class="scroll">
-      <p class="hint">{u.note}</p>
-      <p class="label">Arrives in phase {u.phase}</p>
-    </div>
+    <header class="head"><span class="label">Graph</span></header>
+    <div class="scroll"><p class="hint">Not built yet: links between notebooks, drawn like a PCB.</p></div>
   {/if}
 </aside>
 

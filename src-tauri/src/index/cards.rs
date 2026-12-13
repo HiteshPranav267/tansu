@@ -4,8 +4,8 @@
 //!   > [!trap] Sign of the phase #signs
 //!   > arg(1 - j) is -45°, not +45°.
 //!
-//! A card is a paragraph that starts with `Q:` and has `:: A:` in it (it may
-//! span lines). Cards are keyed by a hash of their question, so editing the
+//! A card starts with `Q:` (in a paragraph, list or quote), has `:: A:` in it
+//! and runs to the next blank line, list item or `Q:`. Cards are keyed by a hash of their question, so editing the
 //! answer keeps the review history; editing the question starts afresh.
 
 use serde::Serialize;
@@ -53,55 +53,78 @@ fn normalise(q: &str) -> String {
         .to_lowercase()
 }
 
-/// `Q: … :: A: …` → (question, answer).
-pub fn card_of(paragraph: &str) -> Option<(String, String)> {
-    let rest = paragraph.trim_start().strip_prefix("Q:")?;
-    let split = rest.find("::")?;
-    let answer = rest[split + 2..].trim_start().strip_prefix("A:")?;
+/// `Q: … :: A: …` → (question, answer). A `::` inside the question is fine
+/// (`Q: What does std::move do? :: A: …`).
+pub fn card_of(text: &str) -> Option<(String, String)> {
+    let rest = text.trim_start().strip_prefix("Q:")?;
+    let (q, a) = rest
+        .match_indices("::")
+        .find_map(|(i, _)| Some((&rest[..i], rest[i + 2..].trim_start().strip_prefix("A:")?)))?;
     let squash = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
-    let (q, a) = (squash(&rest[..split]), squash(answer));
+    let (q, a) = (squash(q), squash(a));
     (!q.is_empty() && !a.is_empty()).then_some((q, a))
 }
 
+/// A line without its quote and list markers, and whether it starts a list item.
+fn unmarked(line: &str) -> (&str, bool) {
+    let t = line.trim_start_matches(|c: char| c == '>' || c.is_whitespace());
+    for bullet in ["- ", "* ", "+ "] {
+        if let Some(rest) = t.strip_prefix(bullet) {
+            return (rest.trim_start(), true);
+        }
+    }
+    let digits = t.chars().take_while(char::is_ascii_digit).count();
+    if digits > 0 {
+        if let Some(rest) = t[digits..]
+            .strip_prefix(". ")
+            .or_else(|| t[digits..].strip_prefix(") "))
+        {
+            return (rest.trim_start(), true);
+        }
+    }
+    (t, false)
+}
+
 pub fn cards(file: &str) -> Vec<Card> {
+    // The card being read: its first line number and its lines so far.
+    type Open<'a> = Option<(usize, Vec<&'a str>)>;
     let mut out = Vec::new();
-    let mut section = None;
-    let mut para: Vec<&str> = Vec::new();
-    let mut start = 0;
-    let mut flush = |para: &mut Vec<&str>, start: usize, section: &Option<String>| {
-        if let Some((question, answer)) = card_of(&para.join("\n")) {
+    let mut section: Option<String> = None;
+    let mut open: Open = None;
+    let mut close = |open: &mut Open, section: &Option<String>| {
+        let Some((line, text)) = open.take() else {
+            return;
+        };
+        if let Some((question, answer)) = card_of(&text.join("\n")) {
             out.push(Card {
                 key: fnv(&normalise(&question)),
-                line: start,
+                line,
                 question,
                 answer,
                 section: section.clone(),
             });
         }
-        para.clear();
     };
     let mut last = None;
     for (n, line) in prose_lines(file) {
-        // A gap in line numbers means a code block was skipped: a paragraph break.
-        let broken = last.is_some_and(|l: usize| n != l + 1);
+        let (text, item) = unmarked(line);
+        let heading = heading_of(line);
+        // A gap in line numbers means a code block was skipped.
+        let gap = last.is_some_and(|l: usize| n != l + 1);
         last = Some(n);
-        if broken || line.trim().is_empty() {
-            flush(&mut para, start, &section);
-            if line.trim().is_empty() {
-                continue;
-            }
+        let starts = text.starts_with("Q:");
+        if gap || item || starts || heading.is_some() || text.is_empty() || line.trim() == "+++" {
+            close(&mut open, &section);
         }
-        if let Some((_, h)) = heading_of(line) {
-            flush(&mut para, start, &section);
+        if let Some((_, h)) = heading {
             section = Some(h);
-            continue;
+        } else if starts {
+            open = Some((n, vec![text]));
+        } else if let Some((_, lines)) = &mut open {
+            lines.push(text);
         }
-        if para.is_empty() {
-            start = n;
-        }
-        para.push(line);
     }
-    flush(&mut para, start, &section);
+    close(&mut open, &section);
     out
 }
 
@@ -138,7 +161,7 @@ pub fn traps(file: &str) -> Vec<Trap> {
                 }
                 continue;
             }
-            out.push(open.take().unwrap_or_else(|| unreachable!()));
+            out.extend(open.take());
         }
         if let Some((_, h)) = heading_of(line) {
             section = Some(h);
@@ -189,6 +212,28 @@ mod tests {
         let b = cards("Q: what is cdc?\n:: A: something else\n");
         assert_eq!(a[0].key, b[0].key);
         assert_eq!(fnv("a"), "af63dc4c8601ec8c");
+    }
+
+    #[test]
+    fn cards_in_lists_quotes_and_back_to_back() {
+        let c = cards(
+            "Q: a? :: A: 1\nQ: b? :: A: 2\nmore\n- Q: c? :: A: 3\n- not a card\n\
+             > Q: d? :: A: 4\n> four\n\n1. Q: std::move? :: A: a cast\n+++\ntext\n",
+        );
+        let qa: Vec<_> = c
+            .iter()
+            .map(|c| (c.question.as_str(), c.answer.as_str(), c.line))
+            .collect();
+        assert_eq!(
+            qa,
+            [
+                ("a?", "1", 0),
+                ("b?", "2 more", 1),
+                ("c?", "3", 3),
+                ("d?", "4 four", 5),
+                ("std::move?", "a cast", 8)
+            ]
+        );
     }
 
     #[test]

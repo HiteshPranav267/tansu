@@ -10,6 +10,7 @@
   // VAULT / WORKSPACE / FOLDER / NOTEBOOK, from the selected notebook's path.
   const crumbs = $derived.by(() => {
     if (!app.tree) return [];
+    if (app.benchOpen) return ["Vault", "Review"];
     const parts = app.selectedPath
       ? app.selectedPath.split("/")
       : app.activeWorkspace
@@ -49,7 +50,7 @@
 
   <div class="status label">
     <span title="Kernels for this notebook">Kernel {kernelText}</span>
-    <span title="Vault history arrives in phase 10">Git —</span>
+    <span title="Vault history is not built yet">Git —</span>
     <button
       class="icon"
       class:on={app.rightOpen}

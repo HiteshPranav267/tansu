@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use tauri::State;
 
+use crate::clock::{now_iso, Date};
 use crate::error::{AppError, AppResult};
 use crate::notebook::{self, meta, Document, FrontInfo};
 use crate::snapshots::{SnapshotInfo, Snapshots};
@@ -78,6 +79,15 @@ pub struct OpenedNotebook {
     pub hash: String,
 }
 
+/// For "not opened in two weeks" on the review bench. Never worth failing over.
+fn note_opened(state: &AppState, path: &str, meta: Option<&serde_json::Value>) {
+    let id = meta.and_then(|m| m.get("id")).and_then(|v| v.as_str());
+    let reviews = state.reviews.lock().unwrap_or_else(|e| e.into_inner());
+    if let (Some(r), Some(today)) = (reviews.as_ref(), Date::parse(&now_iso())) {
+        let _ = r.opened(&super::review::note_key(id, path), today);
+    }
+}
+
 #[tauri::command]
 pub fn open_notebook(state: State<'_, AppState>, path: String) -> AppResult<OpenedNotebook> {
     let root = state.vault_root()?;
@@ -91,9 +101,11 @@ pub fn open_notebook(state: State<'_, AppState>, path: String) -> AppResult<Open
         }
     })?;
     let doc = parse(&loc, &text);
+    let meta = loc.bundle.as_deref().and_then(meta::load);
+    note_opened(&state, &path, meta.as_ref());
     Ok(OpenedNotebook {
         front: FrontInfo::from_raw(doc.front_matter.as_deref()),
-        meta: loc.bundle.as_deref().and_then(meta::load),
+        meta,
         format: if loc.bundle.is_some() {
             "tansu"
         } else {

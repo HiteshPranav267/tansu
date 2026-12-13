@@ -8,6 +8,7 @@ pub mod export;
 pub mod files;
 pub mod notebook;
 pub mod parsers;
+pub mod review;
 pub mod search;
 pub mod vault;
 pub mod work;

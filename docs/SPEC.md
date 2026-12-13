@@ -168,10 +168,12 @@ attrs     = ["top", "args"]            # allowed {#id key=value} cell attributes
 
 ### Study
 - **Inline flashcards** collected from all notebooks into decks by workspace/tag
-- **SRS** (SM-2): grades Again/Hard/Good/Easy (keys 1–4), history in SQLite
+- **SRS** (SM-2): grades Again/Hard/Good/Easy (keys 1–4). Every grade is a line in
+  `<vault>/.tansu/reviews.jsonl` (append-only, the source of truth); SQLite is a cache replayed from it
 - **Review bench:** cards due (seven-segment style counter), notebooks not opened in
   14+ days, tasks due this week, 12-week activity heatmap
 - **Mistake log:** `> [!trap]` callouts and tagged wrong answers, grouped by type
+  (a trap's first `#tag`, or the type picked after grading a card Again)
 
 ### Engineering knowledge
 - **Component cards:** a notebook type for a part (e.g. `LM358`, `IRF540N`): pinout image,

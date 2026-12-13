@@ -9,6 +9,9 @@
   import StatusBar from "./lib/components/StatusBar.svelte";
   import EmptyState from "./lib/components/EmptyState.svelte";
   import NotebookView from "./lib/components/notebook/NotebookView.svelte";
+  import ReviewBench from "./lib/components/review/ReviewBench.svelte";
+  import ReviewSession from "./lib/components/review/ReviewSession.svelte";
+  import { review } from "./lib/stores/review.svelte";
   import RightPanel from "./lib/components/panels/RightPanel.svelte";
   import Palette from "./lib/components/Palette.svelte";
   import Dialog from "./lib/components/Dialog.svelte";
@@ -22,7 +25,7 @@
 
     // Files dropped from Explorer arrive as paths; copy them into assets/.
     const unDrop = getCurrentWebview().onDragDropEvent((e) => {
-      if (e.payload.type === "drop" && app.session) app.session.addDroppedPaths(e.payload.paths);
+      if (e.payload.type === "drop" && app.session && !app.benchOpen && !review.session) app.session.addDroppedPaths(e.payload.paths);
     });
     // Save before the window closes. Tauri closes it once this handler returns.
     const unClose = getCurrentWindow().onCloseRequested(async () => {
@@ -32,6 +35,13 @@
       unDrop.then((f) => f());
       unClose.then((f) => f());
     };
+  });
+
+  // Due cards follow the index: a saved notebook may have new ones.
+  $effect(() => {
+    void app.indexVersion;
+    if (app.indexReady) review.load();
+    else review.clear();
   });
 
   function onKey(e: KeyboardEvent) {
@@ -55,7 +65,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onfocus={() => review.onFocus()} />
 
 <div class="app" class:focus={app.focusMode}>
   <div class="body">
@@ -70,6 +80,8 @@
         <div class="fill"></div>
       {:else if !app.tree}
         <EmptyState variant="no-vault" />
+      {:else if app.benchOpen}
+        <ReviewBench />
       {:else if app.session}
         {#key app.session}
           <NotebookView session={app.session} />
@@ -96,6 +108,7 @@
 <TemplatePicker />
 <ExportDialog />
 <ContextMenu />
+{#if review.session}<ReviewSession />{/if}
 
 <style>
   .app {

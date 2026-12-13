@@ -10,7 +10,9 @@ use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::index::cards::fnv;
 use crate::index::VaultIndex;
+use crate::review::ReviewStore;
 use crate::state::AppState;
 use crate::vault::NOTEBOOK_EXT;
 
@@ -31,6 +33,14 @@ fn index_dir(data_dir: &Path, root: &Path) -> PathBuf {
     data_dir.join("index").join(format!("{:016x}", h.finish()))
 }
 
+fn open_reviews(data_dir: &Path, root: &Path) -> Option<ReviewStore> {
+    let name = fnv(&root.to_string_lossy().to_lowercase());
+    let db = data_dir.join("review").join(format!("{name}.db"));
+    ReviewStore::open(ReviewStore::log_path(root), &db)
+        .inspect_err(|e| eprintln!("review history unavailable: {e}"))
+        .ok()
+}
+
 /// Start (or restart) indexing and watching for the current vault.
 pub fn start(app: &AppHandle) {
     let state = app.state::<AppState>();
@@ -40,7 +50,12 @@ pub fn start(app: &AppHandle) {
     };
     *state.index.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *state.watcher.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    // Close the old one first, so its database file is free to be reopened.
+    let mut reviews = state.reviews.lock().unwrap_or_else(|e| e.into_inner());
+    *reviews = None;
     let Some(root) = root else { return };
+    *reviews = open_reviews(&data_dir, &root);
+    drop(reviews);
 
     // Build the index off the main thread; the UI works without it meanwhile.
     let handle = app.clone();
@@ -71,6 +86,7 @@ pub fn stop(app: &AppHandle) {
     let state = app.state::<AppState>();
     *state.watcher.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *state.index.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *state.reviews.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 fn watch(app: AppHandle, root: PathBuf) -> notify::Result<RecommendedWatcher> {

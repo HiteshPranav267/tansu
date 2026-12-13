@@ -55,6 +55,15 @@ pub fn set_key(bundle: &Path, key: &str, value: Value) -> AppResult<Value> {
     Ok(value)
 }
 
+/// Give the notebook an id if it has none.
+pub fn ensure_id(bundle: &Path) -> AppResult<()> {
+    let has_id = load(bundle).is_some_and(|m| m.get("id").is_some_and(Value::is_string));
+    if !has_id {
+        set_key(bundle, "id", json!(new_id()))?;
+    }
+    Ok(())
+}
+
 fn fresh(bundle: &Path, title: Option<&str>) -> Map<String, Value> {
     let name = bundle
         .file_name()

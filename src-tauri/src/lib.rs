@@ -13,6 +13,7 @@ mod library;
 mod notebook;
 mod parsers;
 mod protocol;
+mod review;
 mod services;
 mod settings;
 mod snapshots;
@@ -84,6 +85,9 @@ pub fn run() {
             commands::work::compile_week,
             commands::work::get_references,
             commands::work::part_card,
+            commands::review::review_overview,
+            commands::review::grade_card,
+            commands::review::tag_mistake,
             commands::export::export_tools,
             commands::export::export_build,
             commands::export::export_bytes,

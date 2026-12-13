@@ -29,8 +29,11 @@ function flashcards(state: StateCore) {
   for (let i = 0; i < tokens.length; i++) {
     const open = tokens[i];
     const inline = tokens[i + 1];
-    const m = open.type === "paragraph_open" && inline?.type === "inline" && inline.content.match(FLASHCARD);
-    if (!m) {
+    const isParagraph = open.type === "paragraph_open" && inline?.type === "inline";
+    // Cards on lines right after each other share a paragraph. Rust collects
+    // them the same way (src-tauri/src/index/cards.rs).
+    const parts = isParagraph ? inline.content.split(/\n[ \t]*(?=Q:)/) : [];
+    if (!parts.some((p) => FLASHCARD.test(p))) {
       out.push(open);
       continue;
     }
@@ -39,20 +42,27 @@ function flashcards(state: StateCore) {
       t.content = s;
       return t;
     };
-    const part = (text: string) => {
+    const text = (content: string) => {
       const t = new state.Token("inline", "", 0);
-      t.content = text;
+      t.content = content;
       t.map = inline.map;
       t.children = [];
       return t;
     };
-    out.push(
-      html('<div class="flashcard"><div class="fc-row"><span class="fc-tag">Q</span><div class="fc-text">'),
-      part(m[1]),
-      html('</div></div><div class="fc-row answer"><span class="fc-tag">A</span><div class="fc-text">'),
-      part(m[2]),
-      html("</div></div></div>\n"),
-    );
+    for (const p of parts) {
+      const m = p.match(FLASHCARD);
+      if (!m) {
+        out.push(open, text(p), tokens[i + 2]);
+        continue;
+      }
+      out.push(
+        html('<div class="flashcard"><div class="fc-row"><span class="fc-tag">Q</span><div class="fc-text">'),
+        text(m[1]),
+        html('</div></div><div class="fc-row answer"><span class="fc-tag">A</span><div class="fc-text">'),
+        text(m[2]),
+        html("</div></div></div>\n"),
+      );
+    }
     i += 2; // skip inline + paragraph_close
   }
   state.tokens = out;

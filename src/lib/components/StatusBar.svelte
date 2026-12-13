@@ -1,6 +1,7 @@
 <script lang="ts">
   // Bottom readout, like the display strip on an instrument.
   import { app } from "../stores/app.svelte";
+  import { review } from "../stores/review.svelte";
   import { vaultNotebookCount } from "../tree";
   import { countWords } from "../text";
 
@@ -41,7 +42,15 @@
     {:else}
       <span class="cell">Kernel —</span>
     {/if}
-    <span class="cell due">Cards due —</span>
+    <button
+      class="cell"
+      class:due={review.due.length > 0}
+      disabled={!review.data}
+      title="Show the review bench"
+      onclick={() => app.showBench()}
+    >
+      Cards due {review.data ? review.due.length : "—"}
+    </button>
     <span class="cell">Ln {s?.cursor?.line ?? "—"} Col {s?.cursor?.col ?? "—"}</span>
   </div>
 </footer>
@@ -81,6 +90,13 @@
   }
   .group {
     display: flex;
+  }
+  button.cell {
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
+  button.cell:not(:disabled):hover {
+    color: var(--accent);
   }
   .cell {
     display: flex;
