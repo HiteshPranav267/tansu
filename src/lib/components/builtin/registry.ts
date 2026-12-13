@@ -7,6 +7,7 @@ import WaveDrom from "./WaveDrom.svelte";
 import InlineTable from "./InlineTable.svelte";
 import CalcCell from "./CalcCell.svelte";
 import ParamCell from "./ParamCell.svelte";
+import SerialCell from "./SerialCell.svelte";
 import LogView from "../viewers/LogView.svelte";
 import type { NotebookSession } from "../../stores/session.svelte";
 
@@ -14,6 +15,8 @@ export interface BuiltinProps {
   source: string;
   /** The notebook, for builtins that read parameters (calc, param). */
   session?: NotebookSession;
+  /** The cell's id in the notebook. */
+  id?: string;
 }
 
 export const builtins: Record<string, Component<BuiltinProps>> = {
@@ -22,5 +25,6 @@ export const builtins: Record<string, Component<BuiltinProps>> = {
   table: InlineTable,
   calc: CalcCell,
   param: ParamCell,
+  serial: SerialCell,
   log: LogView as unknown as Component<BuiltinProps>,
 };

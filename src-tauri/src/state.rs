@@ -7,6 +7,7 @@ use crate::engines::Engines;
 use crate::error::{AppError, AppResult};
 use crate::index::VaultIndex;
 use crate::review::ReviewStore;
+use crate::serial::SerialHub;
 use crate::settings::{self, Settings};
 
 pub struct AppState {
@@ -21,6 +22,8 @@ pub struct AppState {
     pub watcher: Mutex<Option<notify::RecommendedWatcher>>,
     /// Engine detection cache, running cells and Jupyter kernels.
     pub engines: Engines,
+    /// Open serial ports.
+    pub serial: SerialHub,
 }
 
 pub struct Inner {
@@ -53,6 +56,7 @@ impl AppState {
             reviews: Mutex::new(None),
             watcher: Mutex::new(None),
             engines: Engines::default(),
+            serial: SerialHub::default(),
             inner: Mutex::new(Inner {
                 settings,
                 settings_path,

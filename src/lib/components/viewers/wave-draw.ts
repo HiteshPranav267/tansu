@@ -55,6 +55,10 @@ export interface DrawOpts {
   t1: number;
   end: number;
   cursor: number | null;
+  /** Second cursor, for measuring intervals. */
+  cursorB?: number | null;
+  /** Axis label for a time (in ticks). */
+  label?: (t: number) => string;
   selected: number;
   radix: Radix;
   colors: { ink: string; muted: string; grid: string; accent: string; warning: string; paper: string; font: string };
@@ -79,7 +83,7 @@ export function draw(o: DrawOpts) {
     ctx.moveTo(px, AXIS - 6);
     ctx.lineTo(px, height);
     ctx.stroke();
-    ctx.fillText(String(+t.toPrecision(10)), px + 3, AXIS / 2);
+    ctx.fillText(o.label ? o.label(t) : String(+t.toPrecision(10)), px + 3, AXIS / 2);
   }
 
   signals.forEach((s, row) => {
@@ -145,13 +149,16 @@ export function draw(o: DrawOpts) {
     }
   });
 
-  if (o.cursor !== null && o.cursor >= t0 && o.cursor <= t1) {
-    const px = Math.round(x(o.cursor)) + 0.5;
+  [o.cursor, o.cursorB ?? null].forEach((at, i) => {
+    if (at === null || at < t0 || at > t1) return;
+    const px = Math.round(x(at)) + 0.5;
     ctx.strokeStyle = c.accent;
     ctx.lineWidth = 1;
+    ctx.setLineDash(i ? [4, 3] : []);
     ctx.beginPath();
     ctx.moveTo(px, 0);
     ctx.lineTo(px, height);
     ctx.stroke();
-  }
+    ctx.setLineDash([]);
+  });
 }

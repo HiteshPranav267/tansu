@@ -1,13 +1,15 @@
+# Build: ```firmware {project=fw env=uno}
+# Flash: add target=upload, and port=COM5 if PlatformIO picks the wrong one.
 id           = "platformio"
-name         = "PlatformIO build"
+name         = "PlatformIO build & flash"
 fences       = ["firmware"]
 kind         = "subprocess"
-command      = "pio run -d {attr.project}"
+command      = "pio run [ -d {attr.project} ] [ -e {attr.env} ] [ -t {attr.target} ] [ --upload-port {attr.port} ]"
 file_ext     = ".txt"
 cwd          = "notebook"
 detect       = "pio --version"
 install_hint = "Install PlatformIO Core: python -m pip install platformio"
 timeout_s    = 900
 priority     = 10
-attrs        = ["project"]
+attrs        = ["project", "env", "target", "port"]
 outputs      = [{ type = "log" }]

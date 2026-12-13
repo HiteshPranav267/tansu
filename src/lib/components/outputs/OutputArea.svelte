@@ -7,6 +7,8 @@
   import FileChip from "./FileChip.svelte";
   import { viewers } from "../viewers/registry";
   import LogView from "../viewers/LogView.svelte";
+  import SizeReport from "./SizeReport.svelte";
+  import { sizeReport } from "../../parsers/telemetry";
 
   let {
     outputs,
@@ -19,6 +21,7 @@
   const logText = $derived(
     asLog ? outputs.map((o) => (o.type === "stream" ? o.text : "")).join("") : "",
   );
+  const sizes = $derived(logText ? sizeReport(stripAnsi(logText)) : []);
   const shown = $derived(asLog ? outputs.filter((o) => o.type !== "stream") : outputs);
 
   function latex(src: string): string {
@@ -29,6 +32,7 @@
 </script>
 
 <div class="outputs">
+  {#if sizes.length}<SizeReport rows={sizes} />{/if}
   {#if logText}<LogView text={logText} title="Output" />{/if}
   {#each shown as o, i (i)}
     {#if o.type === "stream"}

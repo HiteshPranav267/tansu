@@ -1,19 +1,30 @@
 <script lang="ts">
   // VCD waveform viewer: signal list on the left, traces on a canvas.
-  // Click = cursor · drag = pan · Ctrl+wheel = zoom · Shift+wheel = pan.
+  // Click = cursor · Shift+click = second cursor · drag = pan · Ctrl+wheel = zoom · Shift+wheel = pan.
   import { ZoomIn, ZoomOut, Maximize2 } from "@lucide/svelte";
   import { api, type Vcd } from "../../api";
   import { app } from "../../stores/app.svelte";
   import { palette } from "../../render/colors";
+  import { formatSI } from "../../si";
   import { AXIS, ROW, draw, formatValue, valueAt, type Radix } from "./wave-draw";
 
-  let { notebook, src }: { notebook: string; src: string } = $props();
+  let {
+    notebook,
+    src,
+    load = api.readVcd,
+  }: {
+    notebook: string;
+    src: string;
+    /** Where the signals come from: a VCD by default, or a logic capture. */
+    load?: (notebook: string, rel: string) => Promise<Vcd>;
+  } = $props();
 
   let vcd = $state<Vcd | null>(null);
   let error = $state<string | null>(null);
   let t0 = $state(0);
   let t1 = $state(1);
   let cursor = $state<number | null>(null);
+  let cursorB = $state<number | null>(null);
   let selected = $state(0);
   let radix = $state<Radix>("hex");
   let width = $state(600);
@@ -22,13 +33,13 @@
   $effect(() => {
     const [n, s] = [notebook, src];
     error = null;
-    api
-      .readVcd(n, s)
+    load(n, s)
       .then((v) => {
         vcd = v;
         t0 = 0;
         t1 = Math.max(v.end, 1);
         cursor = null;
+        cursorB = null;
       })
       .catch((e) => (error = String(e)));
   });
@@ -55,11 +66,21 @@
       t1,
       end: vcd.end,
       cursor,
+      cursorB,
+      label: seconds,
       selected,
       radix,
       colors: { ink: p.ink, muted: p.muted, grid: p.grid, accent: p.accent, warning: p.warning, paper: p.paper, font: p.fontCode },
     });
   });
+
+  /** Ticks → "12.5 ns", from the dump's timescale ("10ns", "1 ps"). */
+  const tick = $derived.by(() => {
+    const m = vcd?.timescale.match(/^(\d*)\s*(fs|ps|ns|us|ms|s)$/);
+    const unit = { fs: 1e-15, ps: 1e-12, ns: 1e-9, us: 1e-6, ms: 1e-3, s: 1 }[m?.[2] ?? "ns"] ?? 1e-9;
+    return (Number(m?.[1]) || 1) * unit;
+  });
+  const seconds = (t: number) => formatSI(+(t * tick).toPrecision(9), "s", 6);
 
   const timeAt = (px: number) => t0 + (px / width) * (t1 - t0);
 
@@ -109,7 +130,9 @@
   }
   function onUp(e: PointerEvent) {
     if (drag && !drag.moved) {
-      cursor = Math.round(timeAt(e.offsetX));
+      const at = Math.round(timeAt(e.offsetX));
+      if (e.shiftKey && cursor !== null) cursorB = at;
+      else [cursor, cursorB] = [at, null];
       const row = Math.floor((e.offsetY - AXIS) / ROW);
       if (row >= 0 && row < signals.length) selected = row;
     }
@@ -134,7 +157,9 @@
     <span class="label">Waveform · {src.split("/").pop()}</span>
     {#if vcd}
       <span class="readout label">
-        {#if cursor !== null}T = {cursor} {vcd.timescale.replace(/^1(?=\D)/, "")}{:else}Click to place cursor{/if}
+        {#if cursor === null}Click to place cursor
+        {:else if cursorB === null}T = {seconds(cursor)} · Shift+click to measure
+        {:else}ΔT = {seconds(Math.abs(cursorB - cursor))}{#if cursorB !== cursor}&nbsp;· {formatSI(1 / (Math.abs(cursorB - cursor) * tick), "Hz")}{/if}{/if}
       </span>
       <span class="tools">
         <select bind:value={radix} aria-label="Number format">
@@ -196,6 +221,7 @@
     gap: 12px;
   }
   .readout {
+    text-transform: none;
     margin-left: auto;
     color: var(--accent);
   }

@@ -48,7 +48,7 @@
 
   // Clicking the drawing opens its source, but not when using its own controls.
   function onBuiltinClick(e: MouseEvent) {
-    if (editing || (e.target as HTMLElement).closest("button, a, input, select, th, canvas, label, .log")) return;
+    if (editing || (e.target as HTMLElement).closest("button, a, input, select, th, canvas, label, .log, form")) return;
     session.activate(uid, "end");
   }
 
@@ -112,7 +112,7 @@
     <!-- Drawn in the app. Click the drawing to edit its source. -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="builtin" class:editing onclick={onBuiltinClick}>
-      <Builtin {source} {session} />
+      <Builtin {source} {session} {id} />
     </div>
   {:else if missing && engine}
     <div class="missing" role="note">

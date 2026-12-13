@@ -1,0 +1,13 @@
+# [[kicad:assets/x.kicad_pcb]]: one SVG of the board.
+id           = "kicad-pcb"
+name         = "KiCad board"
+fences       = ["kicad-pcb"]
+kind         = "subprocess"
+command      = "kicad-cli pcb export svg --layers B.Cu,F.Cu,F.Mask,F.Silkscreen,Edge.Cuts --page-size-mode 2 --exclude-drawing-sheet -o {out}/board.svg {attr.file}"
+file_ext     = ".txt"
+cwd          = "notebook"
+detect       = "kicad-cli version"
+install_hint = "Install KiCad 8 or later and add its bin folder to PATH (kicad-cli ships with it)."
+timeout_s    = 120
+attrs        = ["file"]
+outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/*.svg" }]

@@ -3,6 +3,7 @@
   // Bode plot (magnitude in dB + phase), operating points as a small table.
   import { api, type RawPlot, type RawVar } from "../../api";
   import { formatSI } from "../../si";
+  import { unwrapPhase } from "../../plotmath";
   import SeriesPlot from "./SeriesPlot.svelte";
 
   let { notebook, src }: { notebook: string; src: string } = $props();
@@ -41,22 +42,7 @@
   }
 
   const mag = (v: RawVar) => v.re.map((r, i) => 20 * Math.log10(Math.hypot(r, v.im?.[i] ?? 0) || 1e-300));
-  function phase(v: RawVar): number[] {
-    const out: number[] = [];
-    let prev = 0;
-    let offset = 0;
-    v.re.forEach((r, i) => {
-      let deg = (Math.atan2(v.im?.[i] ?? 0, r) * 180) / Math.PI;
-      // Unwrap: no 360° jumps between neighbouring points.
-      if (i > 0) {
-        while (deg + offset - prev > 180) offset -= 360;
-        while (deg + offset - prev < -180) offset += 360;
-      }
-      prev = deg + offset;
-      out.push(prev);
-    });
-    return out;
-  }
+  const phase = (v: RawVar) => unwrapPhase(v.re.map((r, i) => (Math.atan2(v.im?.[i] ?? 0, r) * 180) / Math.PI));
 </script>
 
 {#if error}<p class="msg err">{error}</p>

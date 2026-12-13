@@ -14,6 +14,7 @@ mod notebook;
 mod parsers;
 mod protocol;
 mod review;
+mod serial;
 mod services;
 mod settings;
 mod snapshots;
@@ -75,6 +76,15 @@ pub fn run() {
             commands::parsers::read_vcd,
             commands::parsers::read_asset_text,
             commands::parsers::read_spice_raw,
+            commands::lab::serial_ports,
+            commands::lab::serial_open,
+            commands::lab::serial_close,
+            commands::lab::serial_write,
+            commands::lab::read_touchstone,
+            commands::lab::read_pcap,
+            commands::lab::read_pcap_packet,
+            commands::lab::read_asset_bytes,
+            commands::lab::convert_asset,
             commands::analysis::calc_eval,
             commands::analysis::get_library,
             commands::analysis::set_params,
@@ -99,6 +109,7 @@ pub fn run() {
             // Stop kernels and running cells when the app quits.
             if let tauri::RunEvent::Exit = event {
                 app.state::<AppState>().engines.shutdown_all();
+                app.state::<AppState>().serial.close_all();
             }
         });
 }

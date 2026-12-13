@@ -9,6 +9,12 @@ import PdfFrame from "./PdfFrame.svelte";
 import LogFile from "./LogFile.svelte";
 import SpicePlot from "./SpicePlot.svelte";
 import InkSvg from "./InkSvg.svelte";
+import ScopeFile from "./ScopeFile.svelte";
+import LogicFile from "./LogicFile.svelte";
+import SParamFile from "./SParamFile.svelte";
+import KicadFile from "./KicadFile.svelte";
+import Model3d from "./Model3d.svelte";
+import PcapFile from "./PcapFile.svelte";
 
 export interface ViewerProps {
   notebook: string;
@@ -28,4 +34,11 @@ export const viewers: Record<string, Component<ViewerProps>> = {
   "spice-raw": SpicePlot as unknown as Component<ViewerProps>,
   spice: SpicePlot as unknown as Component<ViewerProps>,
   schematic: InkSvg as unknown as Component<ViewerProps>,
+  scope: ScopeFile as unknown as Component<ViewerProps>,
+  logic: LogicFile as unknown as Component<ViewerProps>,
+  sparam: SParamFile as unknown as Component<ViewerProps>,
+  kicad: KicadFile as unknown as Component<ViewerProps>,
+  "3d": Model3d as unknown as Component<ViewerProps>,
+  pcap: PcapFile as unknown as Component<ViewerProps>,
+  touchstone: SParamFile as unknown as Component<ViewerProps>,
 };

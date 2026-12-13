@@ -142,6 +142,39 @@ export interface RawPlot {
   vars: RawVar[];
 }
 
+// ---- Lab: serial, S-parameters, packet captures ----
+
+export interface PortInfo {
+  name: string;
+  description: string;
+}
+
+export interface SerialEvent {
+  path: string;
+  cellId: string;
+  lines: { t: number; text: string }[];
+  closed: boolean;
+  error: string | null;
+}
+
+export interface Touchstone {
+  ports: number;
+  z0: number;
+  parameter: string;
+  freq: number[];
+  params: { name: string; re: number[]; im: number[] }[];
+}
+
+export interface Packet {
+  n: number;
+  t: number;
+  src: string;
+  dst: string;
+  proto: string;
+  len: number;
+  info: string;
+}
+
 export interface Detection {
   found: boolean;
   version: string | null;
@@ -344,6 +377,21 @@ export const api = {
   readAssetText: (notebook: string, rel: string, maxBytes?: number) =>
     invoke<string>("read_asset_text", { notebook, rel, maxBytes }),
   readSpiceRaw: (notebook: string, rel: string) => invoke<RawPlot[]>("read_spice_raw", { notebook, rel }),
+
+  readTouchstone: (notebook: string, rel: string) => invoke<Touchstone>("read_touchstone", { notebook, rel }),
+  readPcap: (notebook: string, rel: string) => invoke<{ packets: Packet[]; total: number }>("read_pcap", { notebook, rel }),
+  readPcapPacket: (notebook: string, rel: string, n: number) =>
+    invoke<number[]>("read_pcap_packet", { notebook, rel, n }),
+  readAssetBytes: (notebook: string, rel: string) => invoke<ArrayBuffer>("read_asset_bytes", { notebook, rel }),
+  /** A file drawn by a tool (KiCad, Gmsh). `run: false` returns the last saved result. */
+  convertAsset: (notebook: string, rel: string, engine: string, run: boolean) =>
+    invoke<CellResult | null>("convert_asset", { notebook, rel, engine, run }),
+
+  serialPorts: () => invoke<PortInfo[]>("serial_ports"),
+  serialOpen: (path: string, cellId: string, port: string, baud: number) =>
+    invoke<void>("serial_open", { path, cellId, port, baud }),
+  serialClose: (path: string, cellId: string) => invoke<void>("serial_close", { path, cellId }),
+  serialWrite: (path: string, cellId: string, text: string) => invoke<void>("serial_write", { path, cellId, text }),
 
   calcEval: (source: string, params: ParamValue[]) => invoke<CalcLine[]>("calc_eval", { source, params }),
   getLibrary: () => invoke<{ entries: LibEntry[]; problems: string[] }>("get_library"),

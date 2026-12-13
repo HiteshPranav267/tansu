@@ -1,0 +1,13 @@
+# [[3d:assets/x.step]]: STEP solids become a triangle mesh the 3D viewer can show.
+id           = "gmsh"
+name         = "STEP to mesh (Gmsh)"
+fences       = ["step"]
+kind         = "subprocess"
+command      = "gmsh {attr.file} -2 -format stl -o {out}/model.stl"
+file_ext     = ".txt"
+cwd          = "notebook"
+detect       = "gmsh --version"
+install_hint = "Install Gmsh and add it to PATH: https://gmsh.info"
+timeout_s    = 180
+attrs        = ["file"]
+outputs      = [{ type = "log" }, { type = "3d", glob = "{out}/*.stl" }]

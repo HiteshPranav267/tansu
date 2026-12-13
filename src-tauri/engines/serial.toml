@@ -1,0 +1,6 @@
+# Serial monitor, read by the app itself (Rust). Nothing opens until you press Open.
+id      = "serial"
+name    = "Serial monitor"
+fences  = ["serial"]
+kind    = "builtin"
+outputs = []

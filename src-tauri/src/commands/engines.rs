@@ -50,7 +50,7 @@ pub struct KernelStatus {
     pub label: String,
 }
 
-fn manifests(state: &AppState) -> (Vec<Manifest>, Vec<String>) {
+pub(super) fn manifests(state: &AppState) -> (Vec<Manifest>, Vec<String>) {
     let vault = state.lock().vault.clone();
     manifest::load_all(vault.as_deref())
 }
@@ -140,7 +140,7 @@ pub async fn run_cell(
             return Err(AppError::Other(format!("no engine runs `{lang}` cells")));
         };
         if !choice.found {
-            return Ok(missing(&cell_id, &choice));
+            return Ok(missing(&cell_id, &choice.id));
         }
         // sympy / plot / schemdraw cells run in the python engine's kernel.
         let m = match m
@@ -252,10 +252,10 @@ impl Param {
     }
 }
 
-fn missing(cell_id: &str, c: &Choice) -> CellResult {
+pub(super) fn missing(cell_id: &str, engine: &str) -> CellResult {
     CellResult {
         cell_id: cell_id.into(),
-        engine: c.id.clone(),
+        engine: engine.into(),
         executed_at: crate::clock::now_iso(),
         duration_ms: 0,
         status: "missing".into(),

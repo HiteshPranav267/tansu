@@ -1,12 +1,13 @@
+# [[kicad:assets/x.kicad_sch]]: one SVG per sheet.
 id           = "kicad-cli"
-name         = "KiCad CLI"
+name         = "KiCad schematic"
 fences       = ["kicad"]
 kind         = "subprocess"
 command      = "kicad-cli sch export svg -o {out} {attr.file}"
 file_ext     = ".txt"
 cwd          = "notebook"
 detect       = "kicad-cli version"
-install_hint = "Install KiCad 8 or later; kicad-cli ships with it."
+install_hint = "Install KiCad 8 or later and add its bin folder to PATH (kicad-cli ships with it)."
 timeout_s    = 120
 attrs        = ["file"]
 outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/*.svg" }]

@@ -20,6 +20,13 @@ export const CELL_KINDS: CellKind[] = [
   { lang: "mermaid", label: "Mermaid", tag: "MMD" },
   { lang: "wavedrom", label: "WaveDrom", tag: "WAVE" },
   { lang: "table", label: "Table (CSV)", tag: "TBL" },
+  { lang: "calc", label: "Calculator", tag: "CALC" },
+  { lang: "param", label: "Parameters", tag: "PAR" },
+  { lang: "plot", label: "Plot preset", tag: "PLOT" },
+  { lang: "sympy", label: "SymPy", tag: "SYM" },
+  { lang: "spice", label: "SPICE", tag: "SPC" },
+  { lang: "serial", label: "Serial monitor", tag: "SER" },
+  { lang: "firmware", label: "Build & flash", tag: "FW" },
 ];
 
 export function tagFor(lang: string): string {
@@ -36,6 +43,11 @@ export function newCellId(taken: Set<string>): string {
   }
 }
 
+const EMBED_BY_EXT: Record<string, string> = {
+  sr: "logic", kicad_sch: "kicad", kicad_pcb: "kicad", stl: "3d", step: "3d", stp: "3d",
+  pcap: "pcap", pcapng: "pcap", raw: "spice",
+};
+
 /** Markdown to insert for an asset, by file type. */
 export function assetMarkdown(rel: string): string {
   const name = rel.split("/").pop() ?? rel;
@@ -45,5 +57,7 @@ export function assetMarkdown(rel: string): string {
     return `![${alt}](${encodeURI(rel)})`;
   }
   if (["pdf", "csv", "vcd", "log"].includes(ext)) return `[[${ext}:${rel}]]`;
+  const kind = EMBED_BY_EXT[ext] ?? (/^s\d+p$/.test(ext) ? "sparam" : null);
+  if (kind) return `[[${kind}:${rel}]]`;
   return `[${name}](${encodeURI(rel)})`;
 }

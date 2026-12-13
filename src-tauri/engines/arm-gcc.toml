@@ -1,13 +1,17 @@
+# Compiles the C in the cell for a Cortex-M core and prints its size.
+# ```arm {cpu=cortex-m4}
 id           = "arm-gcc"
 name         = "ARM GCC"
-fences       = ["firmware", "arm"]
+fences       = ["arm"]
 kind         = "subprocess"
-command      = "arm-none-eabi-gcc -mcpu={attr.cpu} -mthumb -Os -c {file} -o {out}/cell.o"
+steps        = [
+  "arm-none-eabi-gcc [ -mcpu={attr.cpu} ] -mthumb -Os -Wall -ffunction-sections -c {file} -o {out}/cell.o",
+  "arm-none-eabi-size {out}/cell.o",
+]
 file_ext     = ".c"
 cwd          = "notebook"
 detect       = "arm-none-eabi-gcc --version"
 install_hint = "Install the Arm GNU Toolchain and add it to PATH."
 timeout_s    = 300
-priority     = 0
 attrs        = ["cpu"]
 outputs      = [{ type = "log" }]
