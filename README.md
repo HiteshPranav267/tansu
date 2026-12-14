@@ -38,6 +38,7 @@ code, outputs, images and data together, on your own disk, in plain files you ow
 |                    |                                                                                                                                   |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | **Write**    | Markdown with live preview, numbered KaTeX equations, callouts for definitions, formulas and common traps                         |
+| **Edit**     | One undo for the whole notebook, cells you can cut, copy, duplicate and move, and a toolbar that docks to any side |
 | **Run**      | Python (Jupyter kernels), C++, Rust, Octave, shell and TCL, run locally, with outputs saved in the notebook                       |
 | **Simulate** | Verilog / SystemVerilog cells via Icarus Verilog or Verilator, with an inline waveform viewer for `.vcd` dumps                  |
 | **Draw**     | Timing diagrams (WaveDrom) and state machines / flowcharts (Mermaid), written as text                                             |
@@ -46,7 +47,7 @@ code, outputs, images and data together, on your own disk, in plain files you ow
 | **Attach**   | Paste or drop images, PDFs, CSVs and datasheets; they're copied into the notebook and shown inline                                |
 | **Report**   | Templates for weekly reports, lab reports and meeting notes; turn a week of daily logs into a report; export to PDF, DOCX or HTML |
 | **Remember** | Flashcards written inline (`Q: … :: A: …`), spaced repetition, and a daily review page                                        |
-| **Keep**     | Every earlier version with a word-by-word diff, workspaces locked with a password, and Jupyter notebooks in and out                |
+| **Keep**     | Every earlier version with a word-by-word diff, a trash you can restore from, workspaces locked with a password, and Jupyter notebooks in and out |
 | **Find**     | Instant full-text search, `[[links]]`, backlinks and a command palette (`Ctrl K`)                                             |
 
 **On the phone too**
@@ -59,20 +60,21 @@ connection. Press Sync and it trades changes with your computer over your own Wi
 - **Local-first.** No account, no server, no telemetry. Your notes never leave your machine unless you move them.
 - **Plain files.** A notebook is a folder with a readable Markdown file plus its assets. Works with Git. Readable in 20 years.
 - **Calm interface.** Washi-paper light theme with red ink, a Blueprint night theme, generous white space, keyboard-first.
+- **Out of the way.** Close the window and Tansu waits next to the clock, with your kernels still running.
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
 ## A look
 
 <p align="center">
-  <img src="docs/media/notebook-washi.png" width="100%" alt="A lab notebook in the Washi theme: Python cells run in a Jupyter kernel, with a sampled sine wave plotted inline">
+  <img src="docs/media/notebook-washi.png" width="100%" alt="A lab notebook in the Washi theme: Python cells run in a Jupyter kernel, with a sampled sine wave plotted inline and the toolbar along the top">
 </p>
 <p align="center"><sub>Washi: a sampling lab, run cell by cell in a Python kernel.</sub></p>
 
 <p align="center">
-  <img src="docs/media/notebook-blueprint.png" width="100%" alt="Lecture notes in the Blueprint night theme, with numbered equations, a definition callout and the outline panel">
+  <img src="docs/media/notebook-blueprint.png" width="100%" alt="Lecture notes in the Blueprint night theme, with numbered equations, a definition callout, the outline panel and the toolbar on the left">
 </p>
-<p align="center"><sub>Blueprint: lecture notes with numbered equations and the outline open.</sub></p>
+<p align="center"><sub>Blueprint: lecture notes with the outline open and the toolbar moved to the left.</sub></p>
 
 <p align="center">
   <img src="docs/media/graph-blueprint.png" width="100%" alt="The graph view: each folder is drawn as a chip, its notebooks as pins, and the links between them as circuit board traces">
@@ -142,6 +144,19 @@ Tansu is a Tauri 2 app and should build the same way on Linux and macOS, but I'v
    (`Ctrl N`). `Ctrl K` opens the command palette.
 4. Press Run on a code cell. If the tool it needs isn't installed, the cell says which one to install.
 
+### Keys worth knowing
+
+| Key | Does |
+| --- | ---- |
+| `Ctrl K` | Find a notebook or run any command |
+| `Ctrl Z` / `Ctrl Y` | Undo and redo, anywhere in the notebook |
+| `Shift Enter` / `Ctrl Enter` | Run the cell and move on / stay |
+| `Esc`, then `↑` `↓` | Leave the text and walk through the cells; `Enter` edits one |
+| `Ctrl C` `X` `V` `D` | Copy, cut, paste or duplicate the selected cell |
+| `Alt ↑` / `Alt ↓` | Move the selected cell |
+| `Del` | Delete the selected cell, or the notebook selected in the sidebar |
+| `Ctrl E` / `Ctrl .` | Split preview / focus mode |
+
 ### Phone apps
 
 The Android and iPhone apps are built on Windows too, with no Mac, and installed from a file. The
@@ -159,12 +174,13 @@ it shows into the phone's Settings. Both must be on the same Wi-Fi.
 ### Optional engines
 
 Tansu detects these on your machine, and each one unlocks a cell type. Without one, its cell says what to install.
+After installing a tool, press **Check again** in Settings → Engines.
 
 | Tool | Unlocks |
 | ---- | ------- |
 | Python + `ipykernel` | Python cells, plots, SymPy, Schemdraw |
 | Icarus Verilog or Verilator | Verilog / SystemVerilog cells with waveforms |
-| `g++`, Rust | C++ and Rust cells |
+| `g++`, Rust, Make | C++, Rust and Make cells |
 | GNU Octave | Octave cells |
 | `tclsh` | TCL cells |
 | `ngspice` | SPICE circuits with plots |

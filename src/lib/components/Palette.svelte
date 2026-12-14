@@ -1,6 +1,7 @@
 <script lang="ts">
   // Ctrl+K: one box for notebooks, headings, full text and commands.
   // Typing ">" first shows only commands, "#" only headings.
+  import { takeFocus } from "../focus";
   import { FileText, Hash, TextSearch, CornerDownLeft, ChevronRight } from "@lucide/svelte";
   import { api, type SearchHit } from "../api";
   import { app } from "../stores/app.svelte";
@@ -105,11 +106,10 @@
 <div class="palette" role="dialog" aria-label="Command palette">
   <div class="field">
     <ChevronRight size={14} strokeWidth={1.5} />
-    <!-- svelte-ignore a11y_autofocus -->
     <input
       bind:value={query}
       onkeydown={onKey}
-      autofocus
+      use:takeFocus
       spellcheck="false"
       placeholder="Search notebooks and text   >  commands   #  headings"
       aria-label="Search or run command"

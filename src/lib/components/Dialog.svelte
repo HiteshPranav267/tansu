@@ -1,6 +1,7 @@
 <script lang="ts">
   // One small modal for "name this" and "pick a folder" questions.
   // The store holds what to ask (`app.dialog`); this only draws it.
+  import { takeFocus } from "../focus";
   import { app } from "../stores/app.svelte";
 
   const d = $derived(app.dialog);
@@ -59,15 +60,13 @@
     {#if d.kind === "prompt"}
       <label>
         <span class="label">{d.label}</span>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input bind:this={input} bind:value autofocus spellcheck="false" />
+        <input bind:this={input} bind:value use:takeFocus spellcheck="false" />
       </label>
     {:else if d.kind === "password"}
       <p class="note">{d.note}</p>
       <label>
         <span class="label">Password</span>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input type="password" autocomplete="off" bind:value autofocus />
+        <input type="password" autocomplete="off" bind:value use:takeFocus />
       </label>
       {#if d.repeat}
         <label>

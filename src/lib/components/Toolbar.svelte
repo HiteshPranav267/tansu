@@ -9,6 +9,7 @@
   import type { Side } from "../api";
   import { isPhone } from "../bridge";
   import { formatChange, type Format } from "../editor/format";
+  import { takeFocus } from "../focus";
   import { app } from "../stores/app.svelte";
   import { clip } from "../stores/clip.svelte";
   import type { NotebookSession } from "../stores/session.svelte";
@@ -130,7 +131,8 @@
   /** Put an element directly on the page: inside the main area, `fixed` would not mean the window. */
   function onBody(node: HTMLElement) {
     document.body.append(node);
-    node.querySelector("input")?.focus(); // moving it lost the focus
+    const field = node.querySelector("input");
+    if (field) takeFocus(field); // moving it lost the focus
     return { destroy: () => node.remove() };
   }
 

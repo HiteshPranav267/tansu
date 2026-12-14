@@ -1,5 +1,6 @@
 <script lang="ts">
   // The list of cell types with a filter box, used by the "+" lines and the toolbar.
+  import { takeFocus } from "../../focus";
   import { CELL_KINDS } from "../../notebook/kinds";
 
   let { pick, close }: { pick: (lang: string) => void; close: () => void } = $props();
@@ -20,8 +21,7 @@
 </script>
 
 <div class="picker" role="menu">
-  <!-- svelte-ignore a11y_autofocus -->
-  <input bind:value={query} onkeydown={onKey} autofocus placeholder="Filter" aria-label="Filter cell types" spellcheck="false" />
+  <input bind:value={query} onkeydown={onKey} use:takeFocus placeholder="Filter" aria-label="Filter cell types" spellcheck="false" />
   <div class="kinds">
     {#each groups as g (g)}
       {@const kinds = shown.filter((k) => k.group === g)}

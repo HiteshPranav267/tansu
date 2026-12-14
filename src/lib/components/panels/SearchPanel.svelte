@@ -1,5 +1,6 @@
 <script lang="ts">
   // Sidebar search: full text across the vault, optionally narrowed to a tag.
+  import { takeFocus } from "../../focus";
   import { api, type SearchHit } from "../../api";
   import { app } from "../../stores/app.svelte";
 
@@ -38,8 +39,7 @@
 </script>
 
 <div class="panel">
-  <!-- svelte-ignore a11y_autofocus -->
-  <input class="q" bind:value={query} placeholder="Search the vault" spellcheck="false" autofocus aria-label="Search" />
+  <input class="q" bind:value={query} placeholder="Search the vault" spellcheck="false" use:takeFocus aria-label="Search" />
 
   {#if tags.length}
     <div class="tags">

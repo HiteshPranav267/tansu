@@ -18,6 +18,7 @@
 
 **Fixed**
 - The close button did nothing.
+- `Ctrl K`, the cell picker, search and password fields ignored typing after a click elsewhere in the app.
 - Moving a cell past another one sometimes took two clicks, and moving or deleting code cells could leave an empty
   text cell behind.
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   // Shown in the sidebar in place of the tree of a locked workspace.
+  import { takeFocus } from "../focus";
   import { LockKeyhole } from "@lucide/svelte";
   import { vault } from "../stores/vault.svelte";
 
@@ -23,8 +24,7 @@
 <form onsubmit={submit}>
   <LockKeyhole size={18} strokeWidth={1.5} />
   <p>{name} is locked.</p>
-  <!-- svelte-ignore a11y_autofocus -->
-  <input type="password" aria-label="Password for {name}" placeholder="Password" autocomplete="off" autofocus bind:value={password} />
+  <input type="password" aria-label="Password for {name}" placeholder="Password" autocomplete="off" use:takeFocus bind:value={password} />
   {#if err}<p class="err" role="alert">{err}</p>{/if}
   <button class="btn" type="submit" disabled={!password || !!vault.busy}>
     {vault.busy === "unlock" ? "Unlocking…" : "Unlock"}
