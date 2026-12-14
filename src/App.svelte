@@ -2,7 +2,9 @@
   import { onMount, untrack } from "svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { isPhone } from "./lib/bridge";
   import { app } from "./lib/stores/app.svelte";
+  import { sync } from "./lib/stores/sync.svelte";
   import Rail from "./lib/components/Rail.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import TopBar from "./lib/components/TopBar.svelte";
@@ -25,7 +27,19 @@
   import { newNotebook } from "./lib/stores/fileops";
 
   onMount(() => {
-    app.init();
+    app.watchWidth();
+    app.init().then(() => sync.init());
+
+    if (isPhone) {
+      // Android's back button; the shell leaves the app when this is false.
+      (window as unknown as { __back: () => boolean }).__back = () => app.back();
+      // The system may stop the app at any time once it is in the background.
+      const save = () => {
+        if (document.visibilityState === "hidden") void app.session?.flush();
+      };
+      document.addEventListener("visibilitychange", save);
+      return () => document.removeEventListener("visibilitychange", save);
+    }
 
     // Files dropped from Explorer arrive as paths; copy them into assets/.
     const unDrop = getCurrentWebview().onDragDropEvent((e) => {
@@ -81,14 +95,26 @@
 
 <svelte:window onkeydown={onKey} onfocus={() => review.onFocus()} />
 
+{#snippet problem()}
+  {#if app.error}
+    <div class="error" role="alert">
+      <span class="label">Error</span>
+      <span class="msg">{app.error}</span>
+      <button class="label" onclick={() => (app.error = null)}>Dismiss</button>
+    </div>
+  {/if}
+{/snippet}
+
 <div class="app" class:focus={app.focusMode}>
   <div class="body">
-    {#if !app.focusMode}
+    {#if app.narrow}
+      {#if !app.pageOpen}<Sidebar />{/if}
+    {:else if !app.focusMode}
       <Rail />
       {#if app.sidebarOpen}<Sidebar />{/if}
     {/if}
 
-    <main class="main">
+    <main class="main" class:away={app.narrow && !app.pageOpen}>
       <TopBar />
       {#if app.loading}
         <div class="fill"></div>
@@ -106,17 +132,14 @@
         <EmptyState variant="no-selection" />
       {/if}
 
-      {#if app.error}
-        <div class="error" role="alert">
-          <span class="label">Error</span>
-          <span class="msg">{app.error}</span>
-          <button class="label" onclick={() => (app.error = null)}>Dismiss</button>
-        </div>
-      {/if}
+      {#if !app.narrow}{@render problem()}{/if}
     </main>
     {#if app.rightOpen && !app.focusMode && app.tree}<RightPanel />{/if}
+    {#if app.narrow}{@render problem()}{/if}
   </div>
-  {#if !app.focusMode}<StatusBar />{/if}
+  {#if app.narrow}
+    {#if !app.pageOpen}<Rail tabs />{/if}
+  {:else if !app.focusMode}<StatusBar />{/if}
 </div>
 
 {#if app.paletteOpen}<Palette />{/if}
@@ -135,6 +158,7 @@
     flex-direction: column;
   }
   .body {
+    position: relative;
     flex: 1;
     display: flex;
     min-height: 0;
@@ -146,6 +170,10 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+  /* Phone: the page stays alive behind the list, so going back is instant. */
+  .main.away {
+    display: none;
   }
   .fill {
     flex: 1;

@@ -1,6 +1,7 @@
 <script lang="ts">
   // The notebook sheet: header tag, cells with "+" inserters, title block.
   import { Columns2, PlayCircle, Square, RotateCcw } from "@lucide/svelte";
+  import { isPhone } from "../../bridge";
   import { app } from "../../stores/app.svelte";
   import type { NotebookSession } from "../../stores/session.svelte";
   import { renderAll } from "../../render/markdown";
@@ -66,7 +67,7 @@
   <article class="page">
     <div class="head">
       <p class="label tag">Sheet {sheet} / {workspaceName}{#if isMd}&nbsp;· Markdown file{/if}</p>
-      {#if hasCode && !isMd}
+      {#if hasCode && !isMd && !isPhone}
         <span class="runbar">
           {#each kernels as k (k.engine)}
             <span class="label kernel {k.state}" title={k.label}>{k.engine} · {k.state}</span>

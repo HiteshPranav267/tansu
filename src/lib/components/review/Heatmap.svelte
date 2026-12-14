@@ -35,6 +35,8 @@
   function month(w: number): string {
     const m = weeks[w][0].date.getMonth();
     if (w > 0 && weeks[w - 1][0].date.getMonth() === m) return "";
+    // A month with one week at the start would run into the next one's name.
+    if (w === 0 && weeks[1]?.[0].date.getMonth() !== m) return "";
     return weeks[w][0].date.toLocaleDateString("en-GB", { month: "short" });
   }
 

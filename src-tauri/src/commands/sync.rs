@@ -62,8 +62,15 @@ mod computer {
     pub fn listen(app: &AppHandle) -> AppResult<()> {
         let state = app.state::<AppState>();
         let (ask, tell) = (app.clone(), app.clone());
+        // Automated checks stay on this machine, so Windows doesn't ask.
+        let local = cfg!(debug_assertions) && std::env::var_os("TANSU_SYNC_LOCAL").is_some();
+        let on = if local {
+            std::net::Ipv4Addr::LOCALHOST
+        } else {
+            std::net::Ipv4Addr::UNSPECIFIED
+        };
         let server = Server::start(
-            (std::net::Ipv4Addr::UNSPECIFIED, PORT),
+            (on, PORT),
             state.data_dir(),
             Cost::NORMAL,
             move || ask.state::<AppState>().lock().vault.clone(),

@@ -1,6 +1,6 @@
 <script lang="ts">
   // One side of a flashcard, or a trap: Markdown from a notebook, shown outside it.
-  import { convertFileSrc } from "@tauri-apps/api/core";
+  import { vaultUrl } from "../../bridge";
   import { renderAll } from "../../render/markdown";
 
   let { text, path }: { text: string; path: string } = $props();
@@ -15,7 +15,7 @@
       /* keep as is */
     }
     clean = clean.replace(/^\.\//, "");
-    return convertFileSrc(base ? `${base}/${clean}` : clean, "vault");
+    return vaultUrl(base ? `${base}/${clean}` : clean);
   }
 
   const html = $derived(renderAll([text], resolve, `card:${path}`)[0]);

@@ -2,7 +2,7 @@
   // Serial monitor. The cell's text holds the settings (`port = COM5`,
   // `baud = 115200`); the pickers here edit those lines. Opening the port is
   // always a click, and leaving the notebook closes it.
-  import { listen } from "@tauri-apps/api/event";
+  import { listen } from "../../bridge";
   import { onMount } from "svelte";
   import { api, type PortInfo, type SerialEvent } from "../../api";
   import { captureCsv, fields, serialConfig, setConfig, type SerialLine } from "../../parsers/telemetry";
@@ -41,7 +41,7 @@
   onMount(() => {
     const me = { path, id };
     void refresh();
-    const un = listen<SerialEvent>("serial-data", ({ payload: p }) => {
+    const un = listen<SerialEvent>("serial-data", (p) => {
       if (p.path !== me.path || p.cellId !== me.id) return;
       if (p.lines.length) add(p.lines);
       if (p.closed) {

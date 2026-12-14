@@ -1,6 +1,7 @@
 <script lang="ts">
   // Settings: the vault's version history and password-locked workspaces.
   import { LockKeyhole, LockKeyholeOpen } from "@lucide/svelte";
+  import { isPhone } from "../../bridge";
   import { app } from "../../stores/app.svelte";
   import { vault } from "../../stores/vault.svelte";
 
@@ -9,6 +10,7 @@
     new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 </script>
 
+{#if !isPhone}
 <section>
   <h3 class="label">History</h3>
   {#if !h}
@@ -33,21 +35,25 @@
     <button class="btn" disabled={vault.busy === "history"} onclick={() => vault.askHistory()}>Turn on</button>
   {/if}
 </section>
+{/if}
 
+{#if !isPhone || app.tree?.protected.length}
 <section>
   <h3 class="label">Passwords</h3>
   <p class="muted">
     A locked workspace is encrypted on disk. While it is unlocked its notes are normal files, so lock it again when you
-    are done.
+    are done.{#if isPhone}&nbsp;Passwords are set and removed on the computer.{/if}
   </p>
   {#each app.tree?.workspaces ?? [] as ws (ws.name)}
     {@const on = app.tree?.protected.includes(ws.name)}
+    {#if on || !isPhone}
     <div class="ws">
       <LockKeyholeOpen size={14} strokeWidth={1.5} />
       <span class="name">{ws.name}</span>
-      {#if on}<button onclick={() => vault.removePassword(ws.name)}>Remove</button>{/if}
+      {#if on && !isPhone}<button onclick={() => vault.removePassword(ws.name)}>Remove</button>{/if}
       <button disabled={!!vault.busy} onclick={() => vault.lock(ws.name)}>{on ? "Lock" : "Set password"}</button>
     </div>
+    {/if}
   {/each}
   {#each app.tree?.locked ?? [] as name (name)}
     <div class="ws">
@@ -62,6 +68,7 @@
     </div>
   {/each}
 </section>
+{/if}
 
 <style>
   section {

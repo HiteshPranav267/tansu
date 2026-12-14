@@ -4,7 +4,6 @@
 // it re-renders when it changes. Because this file ends in `.svelte.ts`, Svelte
 // lets us use these "runes" outside a component and share one object everywhere.
 
-import { listen } from "@tauri-apps/api/event";
 import {
   api,
   type AppInfo,
@@ -14,6 +13,7 @@ import {
   type Theme,
   type VaultTree,
 } from "../api";
+import { isPhone, listen } from "../bridge";
 import { NotebookSession } from "./session.svelte";
 import { allFolderPaths } from "../tree";
 import { slugify } from "../render/markdown";
@@ -62,6 +62,10 @@ class AppStore {
   /** The export dialog, open for these notebooks. */
   exportReq = $state<{ paths: string[]; title?: string } | null>(null);
 
+  /** The phone layout: one column, either a list or the open page. */
+  narrow = $state(false);
+  pageOpen = $state(false);
+
   activeWorkspace = $state<string | null>(null);
   expanded = $state<Set<string>>(new Set());
   selectedPath = $state<string | null>(null);
@@ -85,14 +89,14 @@ class AppStore {
       this.loading = false;
     }
     await listen("index-ready", () => this.onIndexChanged(true));
-    await listen<string>("index-error", (e) => (this.error = `Search index: ${e.payload}`));
-    await listen<{ paths: string[]; tree: boolean }>("vault-changed", (e) => this.onVaultChanged(e.payload));
+    await listen<string>("index-error", (why) => (this.error = `Search index: ${why}`));
+    await listen<{ paths: string[]; tree: boolean }>("vault-changed", (change) => this.onVaultChanged(change));
     // Code cell output and kernel status, routed to the notebook they belong to.
-    await listen<{ path: string; cellId: string; output: Output | null }>("cell-output", (e) => {
-      if (this.session?.path === e.payload.path) this.session.runs.onOutput(e.payload.cellId, e.payload.output);
+    await listen<{ path: string; cellId: string; output: Output | null }>("cell-output", (p) => {
+      if (this.session?.path === p.path) this.session.runs.onOutput(p.cellId, p.output);
     });
-    await listen<KernelStatus>("kernel-status", (e) => {
-      if (this.session?.path === e.payload.path) this.session.runs.onKernel(e.payload);
+    await listen<KernelStatus>("kernel-status", (p) => {
+      if (this.session?.path === p.path) this.session.runs.onKernel(p);
     });
     // The index may have finished before we started listening.
     this.onIndexChanged(false);
@@ -204,11 +208,45 @@ class AppStore {
         return;
       }
     }
+    this.pageOpen = true;
+    if (this.narrow) this.rightOpen = false;
     if (heading) this.scrollToHeading(heading);
+  }
+
+  /** Back to the list (phone layout). False when there is nowhere to go. */
+  back(): boolean {
+    if (this.dialog || this.menu || this.paletteOpen || this.quickTool || this.historyOpen || this.templateFolder !== null) {
+      this.dialog = this.menu = this.quickTool = this.templateFolder = null;
+      this.paletteOpen = this.historyOpen = false;
+      return true;
+    }
+    if (this.narrow && this.rightOpen) {
+      this.rightOpen = false;
+      return true;
+    }
+    if (!this.narrow || !this.pageOpen) return false;
+    void this.session?.flush().catch((e) => (this.error = String(e)));
+    if (this.benchOpen || this.graphOpen) this.railView = "vault";
+    this.benchOpen = this.graphOpen = this.pageOpen = false;
+    return true;
+  }
+
+  /** The phone app keeps one column on narrow screens; tablets get the rail. */
+  watchWidth() {
+    if (!isPhone) return;
+    const narrow = matchMedia("(max-width: 860px)");
+    const apply = () => {
+      this.narrow = narrow.matches;
+      document.documentElement.classList.toggle("narrow", narrow.matches);
+    };
+    document.documentElement.classList.add("phone");
+    narrow.addEventListener("change", apply);
+    apply();
   }
 
   scrollToHeading(heading: string) {
     const id = slugify(heading);
+    if (this.narrow) this.rightOpen = false; // the outline covers the page there
     // Wait two frames so a freshly opened notebook has rendered.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" })),
@@ -238,7 +276,8 @@ class AppStore {
   showRail(view: RailView) {
     const bench = view === "review";
     const graph = view === "graph";
-    if (this.railView === view && this.sidebarOpen && this.benchOpen === bench && this.graphOpen === graph)
+    this.pageOpen = bench || graph;
+    if (!this.narrow && this.railView === view && this.sidebarOpen && this.benchOpen === bench && this.graphOpen === graph)
       this.sidebarOpen = false;
     else {
       this.railView = view;
@@ -250,12 +289,14 @@ class AppStore {
 
   /** Unlike the rail icon, this never closes anything. */
   showBench() {
+    this.pageOpen = true;
     this.railView = "review";
     this.benchOpen = true;
     this.graphOpen = false;
   }
 
   showGraph() {
+    this.pageOpen = true;
     this.railView = "graph";
     this.graphOpen = true;
     this.benchOpen = false;

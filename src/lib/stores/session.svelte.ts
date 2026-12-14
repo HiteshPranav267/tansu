@@ -4,7 +4,7 @@
 // `notebook.md`, re-using the original text of any cell that didn't change.
 
 import type { EditorView } from "@codemirror/view";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { vaultUrl } from "../bridge";
 import { api } from "../api";
 import type { Cell, Document, FrontInfo, NotebookMeta, OpenedNotebook } from "../notebook/types";
 import { assetMarkdown, newCellId, starterFor } from "../notebook/kinds";
@@ -108,7 +108,7 @@ export class NotebookSession {
     }
     clean = clean.replace(/^\.\//, "");
     const rel = this.base ? `${this.base}/${clean}` : clean;
-    return convertFileSrc(rel, "vault");
+    return vaultUrl(rel);
   };
 
   // ---- editing -------------------------------------------------------------

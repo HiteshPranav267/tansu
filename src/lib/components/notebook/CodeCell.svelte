@@ -4,6 +4,7 @@
   import { Play, Square, Info, Eraser } from "@lucide/svelte";
   import type { EngineChoice } from "../../api";
   import type { NotebookSession } from "../../stores/session.svelte";
+  import { isPhone } from "../../bridge";
   import { engineFor } from "../../stores/runs.svelte";
   import CellEditor from "./CellEditor.svelte";
   import OutputArea from "../outputs/OutputArea.svelte";
@@ -44,6 +45,8 @@
   const missing = $derived(engine && (!engine.found || result?.status === "missing"));
   const Builtin = $derived(engine?.kind === "builtin" ? builtins[engine.id] : undefined);
   const runnable = $derived(!!engine && engine.kind !== "builtin" && session.format === "tansu");
+  /** Programs and serial ports are on the computer; the phone shows what they left. */
+  const elsewhere = $derived(isPhone && (runnable || engine?.id === "serial"));
   const editing = $derived(session.activeUid === uid);
 
   // Clicking the drawing opens its source, but not when using its own controls.
@@ -72,7 +75,9 @@
       {/if}
     </span>
 
-    {#if runnable}
+    {#if elsewhere}
+      {#if outputs.length}<span>Saved output</span>{/if}
+    {:else if runnable}
       {#if result && !running}
         <button class="icon" title="Clear output" aria-label="Clear output" onclick={() => runs.clear(id)}>
           <Eraser size={13} strokeWidth={1.5} />
@@ -104,11 +109,17 @@
     </div>
   {/if}
 
-  {#if !Builtin || editing}
+  {#if !Builtin || editing || elsewhere}
     <CellEditor {session} {uid} doc={source} {lang} placeholder="Code" />
   {/if}
 
-  {#if Builtin}
+  {#if elsewhere}
+    {#if outputs.length}
+      <OutputArea {outputs} resolve={session.resolveAsset} notebook={session.path} asLog={engine?.log ?? false} />
+    {:else}
+      <p class="laptop">Run this cell on the laptop; its output comes over with the next sync.</p>
+    {/if}
+  {:else if Builtin}
     <!-- Drawn in the app. Click the drawing to edit its source. -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="builtin" class:editing onclick={onBuiltinClick}>
@@ -259,6 +270,14 @@
   .missing .label {
     color: var(--warning);
     margin-right: 6px;
+  }
+  .laptop {
+    margin: 0;
+    padding: 8px 12px;
+    border-top: 1px solid var(--hairline);
+    background: var(--surface);
+    font-size: 12px;
+    color: var(--text-muted);
   }
   .hint {
     color: var(--text-muted);

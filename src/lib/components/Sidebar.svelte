@@ -9,6 +9,8 @@
   import { vault } from "../stores/vault.svelte";
   import GraphPanel from "./panels/GraphPanel.svelte";
   import UnlockForm from "./UnlockForm.svelte";
+  import { isPhone } from "../bridge";
+  import SyncPanel from "./panels/SyncPanel.svelte";
   import FileTree from "./FileTree.svelte";
   import SettingsPanel from "./SettingsPanel.svelte";
 
@@ -33,7 +35,7 @@
     </header>
 
     {#if app.tree}
-      <div class="switcher" role="tablist" aria-label="Workspaces">
+      <div class="switcher" class:none={!app.tree.workspaces.length && !app.tree.locked.length} role="tablist" aria-label="Workspaces">
         {#each app.tree.workspaces as ws (ws.path)}
           <button
             role="tab"
@@ -58,6 +60,7 @@
       </div>
 
       <div class="scroll">
+        {#if isPhone}<SyncPanel brief />{/if}
         {#if workspace && workspace.children.length > 0}
           <FileTree nodes={workspace.children} />
         {:else if app.activeWorkspace && app.tree.locked.includes(app.activeWorkspace)}
@@ -65,7 +68,11 @@
         {:else if workspace}
           <p class="hint">This workspace is empty.</p>
         {:else}
-          <p class="hint">No workspaces yet. Top-level folders in the vault become workspaces.</p>
+          <p class="hint">
+            {#if isPhone}No notes here yet. Pair with your computer in Settings to bring them over, or make a workspace
+              with the folder button above.
+            {:else}No workspaces yet. Top-level folders in the vault become workspaces.{/if}
+          </p>
         {/if}
       </div>
     {:else}
@@ -136,6 +143,9 @@
     border: 1px solid var(--hairline);
     border-radius: var(--radius);
     flex: none;
+  }
+  .switcher.none {
+    display: none;
   }
   .switcher button {
     flex: 1;

@@ -2,7 +2,9 @@
 // shortcut hint and a `when` check so it only appears when it makes sense.
 
 import { api, localToday } from "./api";
+import { isPhone } from "./bridge";
 import { app } from "./stores/app.svelte";
+import { sync } from "./stores/sync.svelte";
 import { review } from "./stores/review.svelte";
 import { vault } from "./stores/vault.svelte";
 import { TOOLS } from "./tools/index";
@@ -73,7 +75,7 @@ const tools: Command[] = [
   { id: "tool.numfmt", label: "Tool: Number formats (hex, fixed point, IEEE-754)", run: () => void (app.quickTool = "numfmt") },
 ];
 
-export const commands: Command[] = [
+const all: Command[] = [
   ...tools,
   { id: "nb.new", label: "New notebook", keys: "Ctrl N", when: hasVault, run: () => newNotebook() },
   { id: "folder.new", label: "New folder", when: hasVault, run: () => newFolder() },
@@ -169,5 +171,14 @@ export const commands: Command[] = [
       await api.rebuildIndex();
     },
   },
+  { id: "sync.now", label: "Sync with the computer", when: () => !!sync.status?.computer, run: () => sync.sync() },
   { id: "vault.open", label: "Open vault…", keys: "Ctrl O", run: () => app.openVault() },
 ];
+
+/** Needs programs, file dialogs or ports that only a computer has. */
+const COMPUTER_ONLY = new Set([
+  "nb.export", "nb.ipynb", "nb.import", "ws.lock", "week.export", "run.all", "run.stop", "run.restart",
+  "sidebar.toggle", "view.focus", "vault.open",
+]);
+
+export const commands = isPhone ? all.filter((c) => !COMPUTER_ONLY.has(c.id)) : all;

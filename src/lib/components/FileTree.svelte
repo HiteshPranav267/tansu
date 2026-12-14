@@ -4,7 +4,8 @@
   //
   // Svelte 5 note: `$props()` declares the inputs this component receives.
   // A component can render itself recursively by importing its own file.
-  import { ChevronRight, NotebookText, FileText } from "@lucide/svelte";
+  import { ChevronRight, Ellipsis, NotebookText, FileText } from "@lucide/svelte";
+  import { isPhone } from "../bridge";
   import type { TreeNode } from "../api";
   import { app } from "../stores/app.svelte";
   import { subjectColour } from "../tree";
@@ -22,7 +23,7 @@
   // Right-click: the actions for this row. Nothing here deletes.
   function menu(e: MouseEvent, node: TreeNode) {
     e.preventDefault();
-    const items =
+    const all =
       node.kind === "folder"
         ? [
             { label: "New notebook here", run: () => newNotebook(node.path) },
@@ -45,6 +46,8 @@
             { label: "Export…", run: () => void (app.exportReq = { paths: [node.path] }) },
             { label: "Export as Jupyter…", run: () => vault.exportJupyter(node.path) },
           ];
+    // Exports need the programs and file dialogs of a computer.
+    const items = isPhone ? all.filter((i) => !i.label.startsWith("Export")) : all;
     app.menu = { x: e.clientX, y: e.clientY, items };
   }
 </script>
@@ -83,7 +86,12 @@
             <FileText size={14} strokeWidth={1.5} />
           {/if}
           <span class="name">{node.name}</span>
-          {#if node.format === "markdown"}<span class="ext">MD</span>{/if}
+          {#if node.format === "markdown" && !isPhone}<span class="ext">MD</span>{/if}
+        </button>
+      {/if}
+      {#if isPhone}
+        <button class="more" aria-label="Actions for {node.name}" onclick={(e) => menu(e, node)}>
+          <Ellipsis size={16} strokeWidth={1.5} />
         </button>
       {/if}
     </li>
@@ -155,6 +163,17 @@
   }
   .row:hover {
     background: var(--surface-inset);
+  }
+  /* Touch screens have no right click. */
+  .more {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
   }
   .row :global(svg) {
     flex: none;

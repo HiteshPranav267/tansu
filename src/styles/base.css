@@ -7,6 +7,7 @@
 @import "@fontsource/shippori-mincho-b1/500.css";
 @import "./tokens.css";
 @import "./prose.css";
+@import "./phone.css";
 
 *,
 *::before,

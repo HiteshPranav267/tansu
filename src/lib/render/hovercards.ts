@@ -2,7 +2,7 @@
 // component cards ([[part:LM358]] → pinout, key specs, datasheet). They use
 // the same small card as the formula library (.lib-card).
 
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { vaultUrl } from "../bridge";
 import { api, type PartCard, type Reference } from "../api";
 import { escapeHtml } from "./env";
 
@@ -32,7 +32,7 @@ async function part(name: string): Promise<PartCard | null> {
 function partImage(c: PartCard): string | null {
   if (!c.image) return null;
   const base = c.path.endsWith(".tansu") ? c.path : c.path.split("/").slice(0, -1).join("/");
-  return convertFileSrc(base ? `${base}/${c.image}` : c.image, "vault");
+  return vaultUrl(base ? `${base}/${c.image}` : c.image);
 }
 
 function refHtml(key: string, r: Reference | undefined): string {

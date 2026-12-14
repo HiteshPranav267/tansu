@@ -4,6 +4,9 @@
   import { app, type RailView } from "../stores/app.svelte";
   import mark from "../assets/mark.svg";
 
+  /** Phone layout: a row of tabs along the bottom. */
+  let { tabs = false }: { tabs?: boolean } = $props();
+
   const items: { view: RailView; label: string; icon: typeof Search }[] = [
     { view: "vault", label: "Vault", icon: FolderTree },
     { view: "search", label: "Search", icon: Search },
@@ -13,8 +16,8 @@
   ];
 </script>
 
-<nav class="rail" aria-label="Views">
-  <div class="seal" title="Tansu" style="--mark: url({mark})"></div>
+<nav class="rail" class:tabs aria-label="Views">
+  {#if !tabs}<div class="seal" title="Tansu" style="--mark: url({mark})"></div>{/if}
 
   {#each items as item (item.view)}
     {@const Icon = item.icon}
@@ -26,10 +29,11 @@
       onclick={() => app.showRail(item.view)}
     >
       <Icon size={18} strokeWidth={1.5} />
+      {#if tabs}<span>{item.label}</span>{/if}
     </button>
   {/each}
 
-  <div class="spacer"></div>
+  {#if !tabs}<div class="spacer"></div>{/if}
 
   <button
     class="item"
@@ -39,6 +43,7 @@
     onclick={() => app.showRail("settings")}
   >
     <Settings size={18} strokeWidth={1.5} />
+    {#if tabs}<span>Settings</span>{/if}
   </button>
 </nav>
 
@@ -99,5 +104,33 @@
 
   .spacer {
     flex: 1;
+  }
+
+  .tabs {
+    flex-direction: row;
+    justify-content: space-around;
+    width: auto;
+    padding: 0;
+    gap: 0;
+    border-right: 0;
+    border-top: 1px solid var(--hairline);
+  }
+  .tabs .item {
+    flex: 1;
+    width: auto;
+    height: 52px;
+    align-content: center;
+    gap: 4px;
+  }
+  .tabs .item span {
+    font-family: var(--font-ui);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .tabs .item.active::before {
+    inset: 0 22% auto;
+    width: auto;
+    height: 2px;
   }
 </style>

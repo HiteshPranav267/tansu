@@ -3,8 +3,13 @@
   import { app } from "../stores/app.svelte";
   import logo from "../../../brand/logo-mincho.svg";
   import VaultCare from "./panels/VaultCare.svelte";
+  import { isPhone } from "../bridge";
+  import PhonePanel from "./panels/PhonePanel.svelte";
+  import SyncPanel from "./panels/SyncPanel.svelte";
   import EnginesPanel from "./panels/EnginesPanel.svelte";
 </script>
+
+{#if isPhone}<SyncPanel />{/if}
 
 <section>
   <h3 class="label">Theme</h3>
@@ -24,6 +29,7 @@
   </div>
 </section>
 
+{#if !isPhone}
 <section>
   <h3 class="label">Vault</h3>
   {#if app.info?.vaultPath}
@@ -42,13 +48,17 @@
     {/if}
   </div>
 </section>
+{/if}
 
 {#if app.tree}<VaultCare />{/if}
 
+{#if !isPhone}
+<PhonePanel />
 <section>
   <h3 class="label">Engines</h3>
   <EnginesPanel />
 </section>
+{/if}
 
 <section class="about">
   <h3 class="label">About</h3>

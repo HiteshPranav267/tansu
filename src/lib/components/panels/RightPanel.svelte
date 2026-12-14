@@ -1,5 +1,6 @@
 <script lang="ts">
   // Right panel (Ctrl+J): Outline, Backlinks, Flashcards and Properties of the open notebook.
+  import { X } from "@lucide/svelte";
   import { api, type Backlink } from "../../api";
   import { app, type RightTab } from "../../stores/app.svelte";
   import { headings } from "../../render/markdown";
@@ -59,6 +60,9 @@
         {t.label}
       </button>
     {/each}
+    {#if app.narrow}
+      <button class="close" aria-label="Close" onclick={() => (app.rightOpen = false)}><X size={18} strokeWidth={1.5} /></button>
+    {/if}
   </div>
 
   <div class="scroll">
@@ -132,6 +136,12 @@
     letter-spacing: var(--label-tracking);
     text-transform: uppercase;
     color: var(--text-muted);
+  }
+  .tabs .close {
+    flex: none;
+    width: 46px;
+    display: grid;
+    place-items: center;
   }
   .tabs button:hover {
     color: var(--ink);

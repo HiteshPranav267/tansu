@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands in src-tauri/src/commands/.
 // The frontend never touches the disk itself; it always asks Rust.
 
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, sendBytes } from "./bridge";
 import type { LinkGraph } from "./graph/layout";
 import type { CommitInfo, Document, OpenedNotebook, Saved, SnapshotInfo } from "./notebook/types";
 
@@ -335,6 +335,35 @@ export interface ExportTools {
   pandoc: string | null;
 }
 
+// ---- Phone sync ----
+
+/** Asked on the phone. */
+export interface SyncStatus {
+  /** Name and address. */
+  computer: [string, string] | null;
+  lastSync: string | null;
+  /** Files changed on the phone since then. */
+  unsynced: number;
+}
+
+export interface SyncReport {
+  pulled: number;
+  pushed: number;
+  deleted: number;
+  /** New paths of notebooks kept twice. */
+  kept: string[];
+  problems: string[];
+  /** Nothing was done: ask about deleting this many files first. */
+  wouldDelete: number | null;
+}
+
+/** Asked on the computer. */
+export interface PhoneSync {
+  on: boolean;
+  address: string | null;
+  phones: { id: string; name: string; vault: string; paired: string; lastSync: string | null }[];
+}
+
 export const api = {
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
@@ -364,11 +393,8 @@ export const api = {
   importIpynb: (folder: string) => invoke<string[]>("import_ipynb", { folder }),
   exportIpynb: (path: string) => invoke<string | null>("export_ipynb", { path }),
 
-  /** Send raw bytes (no JSON encoding) with the names in headers. */
   saveAssetBytes: (notebook: string, filename: string, bytes: Uint8Array) =>
-    invoke<string>("save_asset_bytes", bytes, {
-      headers: { "x-notebook": encodeURIComponent(notebook), "x-filename": encodeURIComponent(filename) },
-    }),
+    sendBytes(notebook, filename, bytes),
   /** Write generated code to `outputs/`, replacing an earlier version. Returns its path. */
   saveGenerated: (notebook: string, filename: string, text: string) =>
     invoke<string>("save_generated", { notebook, filename, text }),
@@ -450,6 +476,18 @@ export const api = {
     invoke<CardItem>("grade_card", { path, key, grade, today }),
   tagMistake: (path: string, key: string, kind: string, today: string) =>
     invoke<void>("tag_mistake", { path, key, kind, today }),
+
+  syncStatus: () => invoke<SyncStatus>("sync_status"),
+  pairComputer: (address: string, code: string, phone: string) =>
+    invoke<SyncStatus>("pair_computer", { address, code, phone }),
+  setComputerAddress: (address: string) => invoke<SyncStatus>("set_computer_address", { address }),
+  unpairComputer: () => invoke<SyncStatus>("unpair_computer"),
+  syncNow: (sure: boolean) => invoke<SyncReport>("sync_now", { sure }),
+
+  phoneSync: () => invoke<PhoneSync>("phone_sync"),
+  setPhoneSync: (on: boolean) => invoke<PhoneSync>("set_phone_sync", { on }),
+  pairingCode: () => invoke<string>("pairing_code"),
+  forgetPhone: (id: string) => invoke<PhoneSync>("forget_phone", { id }),
 
   exportTools: () => invoke<ExportTools>("export_tools"),
   /** Build an export; returns a job id. */

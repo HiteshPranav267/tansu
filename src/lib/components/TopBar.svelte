@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PanelLeft, PanelRight, Search } from "@lucide/svelte";
+  import { ChevronLeft, PanelLeft, PanelRight, Search } from "@lucide/svelte";
   import { app } from "../stores/app.svelte";
   import { vault } from "../stores/vault.svelte";
 
@@ -24,18 +24,22 @@
   });
 </script>
 
-<header class="topbar">
+<header class="topbar" class:narrow={app.narrow}>
   {#key app.session?.savePulse}
     {#if app.session && app.session.savePulse > 0}<span class="stroke" aria-hidden="true"></span>{/if}
   {/key}
-  <button
-    class="icon"
-    title="Toggle sidebar (Ctrl+B)"
-    aria-label="Toggle sidebar"
-    onclick={() => (app.sidebarOpen = !app.sidebarOpen)}
-  >
-    <PanelLeft size={16} strokeWidth={1.5} />
-  </button>
+  {#if app.narrow}
+    <button class="icon" aria-label="Back" onclick={() => app.back()}><ChevronLeft size={20} strokeWidth={1.5} /></button>
+  {:else}
+    <button
+      class="icon"
+      title="Toggle sidebar (Ctrl+B)"
+      aria-label="Toggle sidebar"
+      onclick={() => (app.sidebarOpen = !app.sidebarOpen)}
+    >
+      <PanelLeft size={16} strokeWidth={1.5} />
+    </button>
+  {/if}
 
   <nav class="crumbs label" aria-label="Breadcrumb">
     {#each crumbs as c, i (i)}
@@ -59,6 +63,7 @@
     {:else}
       <span title="Vault history is off (Settings)">Git —</span>
     {/if}
+    {#if !app.narrow || (app.session && !app.benchOpen && !app.graphOpen)}
     <button
       class="icon"
       class:on={app.rightOpen}
@@ -68,6 +73,7 @@
     >
       <PanelRight size={16} strokeWidth={1.5} />
     </button>
+    {/if}
   </div>
 </header>
 
@@ -193,6 +199,31 @@
     kbd {
       display: none;
     }
+  }
+
+  .narrow {
+    height: 46px;
+    gap: 4px;
+  }
+  .narrow .icon {
+    width: 40px;
+    height: 40px;
+  }
+  .narrow .palette {
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .narrow .palette span,
+  .narrow .git,
+  .narrow .crumbs span:not(.current) {
+    display: none;
+  }
+  .narrow .crumbs .current {
+    max-width: 100%;
   }
 
   .status {
