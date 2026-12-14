@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { app } from "./lib/stores/app.svelte";
@@ -11,7 +11,10 @@
   import NotebookView from "./lib/components/notebook/NotebookView.svelte";
   import ReviewBench from "./lib/components/review/ReviewBench.svelte";
   import ReviewSession from "./lib/components/review/ReviewSession.svelte";
+  import GraphView from "./lib/components/graph/GraphView.svelte";
+  import HistoryView from "./lib/components/HistoryView.svelte";
   import { review } from "./lib/stores/review.svelte";
+  import { vault } from "./lib/stores/vault.svelte";
   import RightPanel from "./lib/components/panels/RightPanel.svelte";
   import Palette from "./lib/components/Palette.svelte";
   import Dialog from "./lib/components/Dialog.svelte";
@@ -26,7 +29,7 @@
 
     // Files dropped from Explorer arrive as paths; copy them into assets/.
     const unDrop = getCurrentWebview().onDragDropEvent((e) => {
-      if (e.payload.type === "drop" && app.session && !app.benchOpen && !review.session) app.session.addDroppedPaths(e.payload.paths);
+      if (e.payload.type === "drop" && app.session && !app.benchOpen && !app.graphOpen && !review.session) app.session.addDroppedPaths(e.payload.paths);
     });
     // Save before the window closes. Tauri closes it once this handler returns.
     const unClose = getCurrentWindow().onCloseRequested(async () => {
@@ -45,8 +48,18 @@
     else review.clear();
   });
 
+  $effect(() => {
+    void app.indexVersion;
+    if (app.graphOpen && app.indexReady) vault.loadGraph();
+  });
+  // The history belongs to the vault: ask again when another one opens.
+  $effect(() => {
+    void app.info?.vaultPath;
+    if (app.tree) untrack(() => vault.load());
+  });
+
   function onKey(e: KeyboardEvent) {
-    if (!e.ctrlKey || e.altKey || app.dialog || app.templateFolder || app.exportReq || app.quickTool) return;
+    if (!e.ctrlKey || e.altKey || app.dialog || app.templateFolder || app.exportReq || app.historyOpen || app.quickTool) return;
     const k = e.key.toLowerCase();
     if (e.shiftKey) {
       if (k !== "f") return;
@@ -83,6 +96,8 @@
         <EmptyState variant="no-vault" />
       {:else if app.benchOpen}
         <ReviewBench />
+      {:else if app.graphOpen}
+        <GraphView graph={vault.graph} />
       {:else if app.session}
         {#key app.session}
           <NotebookView session={app.session} />
@@ -108,6 +123,7 @@
 <Dialog />
 <TemplatePicker />
 <ExportDialog />
+<HistoryView />
 <QuickTools />
 <ContextMenu />
 {#if review.session}<ReviewSession />{/if}

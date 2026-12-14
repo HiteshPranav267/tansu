@@ -5,6 +5,8 @@
 
   const d = $derived(app.dialog);
   let value = $state("");
+  /** The second field of a new password. */
+  let again = $state("");
   let busy = $state(false);
   let err = $state<string | null>(null);
   let input = $state<HTMLInputElement | null>(null);
@@ -12,18 +14,27 @@
   // Reset the form each time a new dialog opens.
   $effect(() => {
     if (!d) return;
-    value = d.kind === "prompt" ? d.value : (d.options[0] ?? "");
+    value = d.kind === "prompt" ? d.value : d.kind === "pick" ? (d.options[0] ?? "") : "";
+    again = "";
     err = null;
     busy = false;
     queueMicrotask(() => input?.select());
   });
 
+  const ready = $derived(d?.kind === "confirm" || (d?.kind === "password" ? value !== "" : value.trim() !== ""));
+
   async function submit(e?: Event) {
     e?.preventDefault();
-    if (!d || busy || !value.trim()) return;
+    if (!d || busy || !ready) return;
+    if (d.kind === "password" && d.repeat && value !== again) {
+      err = "The two passwords are not the same.";
+      return;
+    }
     busy = true;
+    err = null;
     try {
-      await d.run(value.trim());
+      if (d.kind === "confirm") await d.run();
+      else await d.run(d.kind === "password" ? value : value.trim());
       app.dialog = null;
     } catch (x) {
       err = String(x);
@@ -51,6 +62,21 @@
         <!-- svelte-ignore a11y_autofocus -->
         <input bind:this={input} bind:value autofocus spellcheck="false" />
       </label>
+    {:else if d.kind === "password"}
+      <p class="note">{d.note}</p>
+      <label>
+        <span class="label">Password</span>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input type="password" autocomplete="off" bind:value autofocus />
+      </label>
+      {#if d.repeat}
+        <label>
+          <span class="label">Again</span>
+          <input type="password" autocomplete="off" bind:value={again} />
+        </label>
+      {/if}
+    {:else if d.kind === "confirm"}
+      <p class="note">{d.note}</p>
     {:else}
       <div class="options" role="listbox">
         {#each d.options as o (o)}
@@ -68,7 +94,7 @@
     {#if err}<p class="err">{err}</p>{/if}
     <footer>
       <button type="button" class="btn" onclick={() => (app.dialog = null)}>Cancel</button>
-      <button type="submit" class="btn primary" disabled={busy || !value.trim()}>{d.ok}</button>
+      <button type="submit" class="btn primary" disabled={busy || !ready}>{busy ? "Working…" : d.ok}</button>
     </footer>
   </form>
   </div>
@@ -142,6 +168,11 @@
   .options button.sel {
     background: var(--accent-soft);
     color: var(--accent);
+  }
+  .note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
   }
   .err {
     margin: 0;

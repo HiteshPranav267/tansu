@@ -28,23 +28,40 @@ pub struct Snapshots {
     dir: PathBuf,
 }
 
+/// Which snapshots belong to a notebook: its id, or for a plain `.md` file a
+/// hash of its path.
+pub fn key_for(bundle: Option<&Path>, rel: &str) -> String {
+    use std::hash::{Hash, Hasher};
+    bundle
+        .and_then(crate::notebook::meta::load)
+        .and_then(|m| m.get("id").and_then(|v| v.as_str()).map(str::to_string))
+        .unwrap_or_else(|| {
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            rel.hash(&mut h);
+            format!("md-{:016x}", h.finish())
+        })
+}
+
+pub fn folder(data_dir: &Path, key: &str) -> PathBuf {
+    let safe: String = key
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    data_dir.join("snapshots").join(safe)
+}
+
 impl Snapshots {
     pub fn new(data_dir: &Path, key: &str) -> Self {
-        let safe: String = key
-            .chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() || c == '-' {
-                    c
-                } else {
-                    '_'
-                }
-            })
-            .collect();
         Self {
-            dir: data_dir.join("snapshots").join(safe),
+            dir: folder(data_dir, key),
         }
     }
-
     /// Keep `old_text` as a snapshot unless one was taken very recently.
     pub fn maybe_take(&self, old_text: &str, force: bool) -> AppResult<()> {
         let now = unix_secs();

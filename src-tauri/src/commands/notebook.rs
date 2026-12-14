@@ -9,10 +9,11 @@ use tauri::State;
 
 use crate::clock::{now_iso, Date};
 use crate::error::{AppError, AppResult};
+use crate::history;
 use crate::notebook::{self, meta, Document, FrontInfo};
 use crate::snapshots::{SnapshotInfo, Snapshots};
 use crate::state::AppState;
-use crate::vault::{resolve_in_vault, NOTEBOOK_EXT};
+use crate::vault::{paths::to_rel, resolve_in_vault, NOTEBOOK_EXT};
 
 /// Where a notebook's pieces live on disk.
 pub struct Located {
@@ -58,12 +59,7 @@ fn parse(loc: &Located, text: &str) -> Document {
 }
 
 pub(crate) fn snapshots_for(state: &AppState, loc: &Located, rel: &str) -> Snapshots {
-    let key = loc
-        .bundle
-        .as_ref()
-        .and_then(|b| meta::load(b))
-        .and_then(|m| m.get("id").and_then(|v| v.as_str()).map(str::to_string))
-        .unwrap_or_else(|| format!("md-{}", hash_text(rel)));
+    let key = crate::snapshots::key_for(loc.bundle.as_deref(), rel);
     Snapshots::new(&state.data_dir(), &key)
 }
 
@@ -170,31 +166,60 @@ pub fn save_notebook(
     })
 }
 
-#[tauri::command]
-pub fn list_snapshots(state: State<'_, AppState>, path: String) -> AppResult<Vec<SnapshotInfo>> {
-    let root = state.vault_root()?;
-    let loc = locate(&root, &path)?;
-    Ok(snapshots_for(&state, &loc, &path).list())
+/// Earlier text of a notebook: autosave snapshots and, when the vault keeps a
+/// history, its commits.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Versions {
+    pub snapshots: Vec<SnapshotInfo>,
+    pub commits: Vec<history::Version>,
 }
 
-#[tauri::command]
-pub fn read_snapshot(state: State<'_, AppState>, path: String, id: String) -> AppResult<String> {
+#[tauri::command(async)]
+pub fn list_versions(state: State<'_, AppState>, path: String) -> AppResult<Versions> {
     let root = state.vault_root()?;
     let loc = locate(&root, &path)?;
-    snapshots_for(&state, &loc, &path).read(&id)
+    Ok(Versions {
+        snapshots: snapshots_for(&state, &loc, &path).list(),
+        commits: history::versions(&root, &to_rel(&root, &loc.content))?,
+    })
 }
 
-/// Put a snapshot back. The current text is snapshotted first, so this can be undone.
-#[tauri::command]
-pub fn restore_snapshot(
+/// One earlier version. `at` is the file's path in a commit, and missing for
+/// a snapshot. The id `now` gives the file as it is.
+#[tauri::command(async)]
+pub fn read_version(
     state: State<'_, AppState>,
     path: String,
     id: String,
+    at: Option<String>,
+) -> AppResult<String> {
+    let root = state.vault_root()?;
+    if id == "now" {
+        return Ok(fs::read_to_string(locate(&root, &path)?.content)?);
+    }
+    match at {
+        Some(file) => history::read(&root, &id, &file),
+        None => snapshots_for(&state, &locate(&root, &path)?, &path).read(&id),
+    }
+}
+
+/// Put an earlier version back. The current text is snapshotted first, so this
+/// can be undone.
+#[tauri::command(async)]
+pub fn restore_version(
+    state: State<'_, AppState>,
+    path: String,
+    id: String,
+    at: Option<String>,
 ) -> AppResult<OpenedNotebook> {
     let root = state.vault_root()?;
     let loc = locate(&root, &path)?;
     let snaps = snapshots_for(&state, &loc, &path);
-    let old = snaps.read(&id)?;
+    let old = match at {
+        Some(file) => history::read(&root, &id, &file)?,
+        None => snaps.read(&id)?,
+    };
     let current = fs::read_to_string(&loc.content).unwrap_or_default();
     snaps.maybe_take(&current, true)?;
     crate::fsutil::write_atomic(&loc.content, old.as_bytes())?;

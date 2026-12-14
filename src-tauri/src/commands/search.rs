@@ -92,6 +92,22 @@ pub fn list_tags(state: State<'_, AppState>) -> AppResult<Vec<(String, usize)>> 
     with_index(&state, |i| Ok(i.tags()))
 }
 
+#[derive(Serialize)]
+pub struct LinkGraph {
+    /// Vault paths.
+    pub notes: Vec<String>,
+    /// Pairs of positions in `notes`; each pair appears once.
+    pub links: Vec<(usize, usize)>,
+    /// `[[targets]]` that no notebook has, with the notebooks that use them.
+    pub missing: Vec<(String, Vec<String>)>,
+}
+
+/// Every link between notebooks, for the graph view.
+#[tauri::command]
+pub fn link_graph(state: State<'_, AppState>) -> AppResult<LinkGraph> {
+    with_index(&state, |i| Ok(i.graph()))
+}
+
 /// Throw the index away and build it again from the files.
 #[tauri::command]
 pub fn rebuild_index(app: AppHandle) {

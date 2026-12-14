@@ -1,11 +1,14 @@
 <script lang="ts">
   // Sidebar: shows the panel for the active rail view.
-  import { FolderOpen, FilePlus, FolderPlus } from "@lucide/svelte";
+  import { FolderOpen, FilePlus, FolderPlus, LockKeyhole } from "@lucide/svelte";
   import { newFolder, newNotebook } from "../stores/fileops";
   import SearchPanel from "./panels/SearchPanel.svelte";
   import ReviewPanel from "./panels/ReviewPanel.svelte";
   import TasksPanel from "./panels/TasksPanel.svelte";
   import { app } from "../stores/app.svelte";
+  import { vault } from "../stores/vault.svelte";
+  import GraphPanel from "./panels/GraphPanel.svelte";
+  import UnlockForm from "./UnlockForm.svelte";
   import FileTree from "./FileTree.svelte";
   import SettingsPanel from "./SettingsPanel.svelte";
 
@@ -41,11 +44,24 @@
             {ws.name}
           </button>
         {/each}
+        {#each app.tree.locked as name (name)}
+          <button
+            role="tab"
+            aria-selected={name === app.activeWorkspace}
+            class:active={name === app.activeWorkspace}
+            title="{name} (locked)"
+            onclick={() => (app.activeWorkspace = name)}
+          >
+            <LockKeyhole size={10} strokeWidth={1.75} /> {name}
+          </button>
+        {/each}
       </div>
 
       <div class="scroll">
         {#if workspace && workspace.children.length > 0}
           <FileTree nodes={workspace.children} />
+        {:else if app.activeWorkspace && app.tree.locked.includes(app.activeWorkspace)}
+          {#key app.activeWorkspace}<UnlockForm name={app.activeWorkspace} />{/key}
         {:else if workspace}
           <p class="hint">This workspace is empty.</p>
         {:else}
@@ -74,7 +90,7 @@
     <div class="scroll"><SettingsPanel /></div>
   {:else}
     <header class="head"><span class="label">Graph</span></header>
-    <div class="scroll"><p class="hint">Not built yet: links between notebooks, drawn like a PCB.</p></div>
+    <div class="scroll"><GraphPanel graph={vault.graph} /></div>
   {/if}
 </aside>
 

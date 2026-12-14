@@ -369,9 +369,9 @@ export class NotebookSession {
     await this.save(true);
   }
 
-  async restore(id: string) {
+  async restore(id: string, at: string | null = null) {
     await this.flush();
-    this.load(await api.restoreSnapshot(this.path, id));
+    this.load(await api.restoreVersion(this.path, id, at));
     this.savePulse++;
   }
 }

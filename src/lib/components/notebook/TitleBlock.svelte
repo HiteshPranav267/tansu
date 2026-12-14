@@ -1,9 +1,8 @@
 <script lang="ts">
   // Engineering title block, bottom-right of the sheet. Fades while typing.
-  // The REV cell opens the list of autosave snapshots.
+  // The REV cell opens the notebook's earlier versions.
   import { History } from "@lucide/svelte";
-  import { api } from "../../api";
-  import type { SnapshotInfo } from "../../notebook/types";
+  import { app } from "../../stores/app.svelte";
   import type { NotebookSession } from "../../stores/session.svelte";
 
   // "corner": pinned bottom-right of the window (only when there's room beside the page).
@@ -29,56 +28,9 @@
     return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
   }
 
-  let open = $state(false);
-  let snaps = $state<SnapshotInfo[]>([]);
-  let confirming = $state<string | null>(null);
-
-  async function toggle() {
-    open = !open;
-    confirming = null;
-    if (open) snaps = await api.listSnapshots(session.path).catch(() => []);
-  }
-
-  function fmtTime(iso: string): string {
-    return new Date(iso).toLocaleString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
 </script>
 
 <div class="wrap {mode}" class:typing={typing && mode === "corner"}>
-  {#if open}
-    <div class="snaps">
-      <header class="label">Snapshots</header>
-      {#if snaps.length === 0}
-        <p class="none">No snapshots yet. One is kept before a save, at most every 5 minutes.</p>
-      {/if}
-      {#each snaps as s (s.id)}
-        <div class="snap">
-          <span>{fmtTime(s.at)}</span>
-          <span class="size">{(s.bytes / 1024).toFixed(1)} KB</span>
-          {#if confirming === s.id}
-            <button
-              class="restore yes"
-              onclick={async () => {
-                open = false;
-                await session.restore(s.id);
-              }}>Confirm</button
-            >
-          {:else}
-            <button class="restore" onclick={() => (confirming = s.id)}>Restore</button>
-          {/if}
-        </div>
-      {/each}
-      {#if confirming}
-        <p class="none">The current text is kept as a snapshot first.</p>
-      {/if}
-    </div>
-  {/if}
-
   <table class="tb">
     <tbody>
       <tr><th>Title</th><td colspan="3" class="title">{session.title}</td></tr>
@@ -86,7 +38,7 @@
         <th>Sheet</th><td>{sheet}</td>
         <th>Rev</th>
         <td>
-          <button class="rev" onclick={toggle} title="Snapshots">
+          <button class="rev" onclick={() => (app.historyOpen = true)} title="Earlier versions">
             {session.meta?.revision ?? "—"}
             <History size={11} strokeWidth={1.5} />
           </button>
@@ -161,49 +113,5 @@
     font: inherit;
     letter-spacing: inherit;
     color: var(--accent);
-  }
-  .snaps {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 6px);
-    width: 300px;
-    max-height: 320px;
-    overflow: auto;
-    background: var(--surface);
-    border: 1px solid var(--hairline-strong);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-popover);
-    padding: 8px;
-  }
-  .snaps header {
-    margin-bottom: 6px;
-  }
-  .snap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 28px;
-    font-size: 12px;
-  }
-  .size {
-    color: var(--text-muted);
-    font-size: 11px;
-  }
-  .restore {
-    margin-left: auto;
-    font-family: var(--font-ui);
-    font-size: 10px;
-    letter-spacing: var(--label-tracking);
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-  .restore:hover,
-  .restore.yes {
-    color: var(--accent);
-  }
-  .none {
-    color: var(--text-muted);
-    font-size: 12px;
-    margin: 4px 0;
   }
 </style>

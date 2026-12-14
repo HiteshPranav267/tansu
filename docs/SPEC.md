@@ -164,7 +164,15 @@ attrs     = ["top", "args"]            # allowed {#id key=value} cell attributes
   Export a single notebook or a selection (e.g. a whole week).
 - **Citations:** a vault `references.bib`; `[@key]` in text; bibliography on export.
 - **Version history:** optional built-in git for the vault: auto-commit snapshots,
-  "View history" per notebook with a diff view.
+  "View history" per notebook with a diff view. The repository is `<vault>/.git`, made by the
+  installed `git` and never pushed. `outputs/` and password-locked workspaces stay out of it.
+- **Locked workspaces:** a password turns a workspace folder into one encrypted file,
+  `<vault>/.tansu/locked/<name>.tlock`, and back. Key: Argon2id (64 MiB, 3 passes) of the password;
+  data: XChaCha20-Poly1305 in 256 KiB chunks. The layout is described in
+  `src-tauri/src/locking/archive.rs`. While unlocked, the notes are ordinary files on disk.
+
+- **Graph view:** links between notebooks drawn like a PCB: folders are chips, notebooks are
+  pins, links are traces; pointing at a notebook highlights its net.
 
 ### Study
 - **Inline flashcards** collected from all notebooks into decks by workspace/tag
@@ -240,8 +248,6 @@ Built as engines, cell types or small tools, all following the plugin system.
   pair), E12/E24/E96 picker, resistor colour code, unit conversions, wire gauge.
 
 ### Later
-- PCB-style graph view (orthogonal traces, nodes as pads, hover highlights the "net")
-- Workspace encryption (lock a workspace with a password)
 - Truth table / K-map generator from a Boolean expression
 - Optional AI actions (summarise, make flashcards) using a user-provided API key, off by default
 

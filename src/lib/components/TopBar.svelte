@@ -1,6 +1,7 @@
 <script lang="ts">
   import { PanelLeft, PanelRight, Search } from "@lucide/svelte";
   import { app } from "../stores/app.svelte";
+  import { vault } from "../stores/vault.svelte";
 
   const kernelText = $derived.by(() => {
     const ks = app.session ? Object.values(app.session.runs.kernels) : [];
@@ -11,6 +12,7 @@
   const crumbs = $derived.by(() => {
     if (!app.tree) return [];
     if (app.benchOpen) return ["Vault", "Review"];
+    if (app.graphOpen) return ["Vault", "Graph"];
     const parts = app.selectedPath
       ? app.selectedPath.split("/")
       : app.activeWorkspace
@@ -50,7 +52,13 @@
 
   <div class="status label">
     <span title="Kernels for this notebook">Kernel {kernelText}</span>
-    <span title="Vault history is not built yet">Git —</span>
+    {#if vault.history?.on}
+      <button class="git label" title="Earlier versions of this notebook" disabled={!app.session} onclick={() => (app.historyOpen = true)}
+        >Git {vault.history.commits}</button
+      >
+    {:else}
+      <span title="Vault history is off (Settings)">Git —</span>
+    {/if}
     <button
       class="icon"
       class:on={app.rightOpen}
@@ -116,6 +124,10 @@
     color: var(--ink);
   }
   .icon.on {
+    color: var(--accent);
+  }
+
+  .git:not(:disabled):hover {
     color: var(--accent);
   }
 

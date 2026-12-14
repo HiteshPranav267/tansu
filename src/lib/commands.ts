@@ -4,6 +4,7 @@
 import { api, localToday } from "./api";
 import { app } from "./stores/app.svelte";
 import { review } from "./stores/review.svelte";
+import { vault } from "./stores/vault.svelte";
 import { TOOLS } from "./tools/index";
 import { moveItem, newFolder, newNotebook, renameItem } from "./stores/fileops";
 
@@ -77,6 +78,17 @@ export const commands: Command[] = [
   { id: "nb.new", label: "New notebook", keys: "Ctrl N", when: hasVault, run: () => newNotebook() },
   { id: "folder.new", label: "New folder", when: hasVault, run: () => newFolder() },
   { id: "nb.export", label: "Export notebook… (PDF, HTML, DOCX)", keys: "Ctrl P", when: hasNote, run: () => void (app.exportReq = { paths: [app.session!.path] }) },
+  { id: "nb.ipynb", label: "Export as Jupyter notebook…", when: hasNote, run: () => vault.exportJupyter(app.session!.path) },
+  { id: "nb.import", label: "Import Jupyter notebooks…", when: hasWorkspace, run: () => vault.importJupyter() },
+  { id: "nb.history", label: "Show earlier versions", when: hasNote, run: () => void (app.historyOpen = true) },
+  { id: "history.commit", label: "Keep a version of the vault now", when: () => !!vault.history?.on, run: () => vault.commit() },
+  {
+    id: "ws.lock",
+    label: "Lock this workspace with a password",
+    when: () => !!app.tree?.workspaces.some((w) => w.name === app.activeWorkspace),
+    run: () => vault.lock(app.activeWorkspace!),
+  },
+  { id: "view.graph", label: "Show graph of links", when: hasVault, run: () => app.showGraph() },
   { id: "week.export", label: "Export this week's daily logs…", when: hasWorkspace, run: exportWeek },
   { id: "week.compile", label: "Compile weekly report (this week)", when: hasWorkspace, run: () => compileReport(0) },
   { id: "week.compile.last", label: "Compile weekly report (last week)", when: hasWorkspace, run: () => compileReport(1) },

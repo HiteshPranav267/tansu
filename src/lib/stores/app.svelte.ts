@@ -23,6 +23,9 @@ export type RightTab = "outline" | "backlinks" | "cards" | "properties";
 
 export type Dialog =
   | { kind: "prompt"; title: string; label: string; value: string; ok: string; run: (v: string) => Promise<void> }
+  /** `repeat` asks twice, for a new password. */
+  | { kind: "password"; title: string; note: string; repeat?: boolean; ok: string; run: (v: string) => Promise<void> }
+  | { kind: "confirm"; title: string; note: string; ok: string; run: () => Promise<void> }
   | { kind: "pick"; title: string; options: string[]; ok: string; run: (v: string) => Promise<void> };
 
 export interface MenuItem {
@@ -40,6 +43,10 @@ class AppStore {
   railView = $state<RailView>("vault");
   /** The review bench fills the main area instead of the notebook. */
   benchOpen = $state(false);
+  /** So does the graph of links. */
+  graphOpen = $state(false);
+  /** Earlier versions of the open notebook. */
+  historyOpen = $state(false);
   sidebarOpen = $state(true);
   rightOpen = $state(false);
   rightTab = $state<RightTab>("outline");
@@ -117,7 +124,8 @@ class AppStore {
       for (const f of tree.workspaces.flatMap((w) => allFolderPaths(w.children))) if (!before.has(f)) next.add(f);
       this.tree = tree;
       this.expanded = next;
-      if (!tree.workspaces.some((w) => w.name === this.activeWorkspace)) {
+      const active = this.activeWorkspace ?? "";
+      if (!tree.workspaces.some((w) => w.name === active) && !tree.locked.includes(active)) {
         this.activeWorkspace = tree.workspaces[0]?.name ?? null;
       }
     } catch (e) {
@@ -146,6 +154,7 @@ class AppStore {
     await api.closeVault();
     this.tree = null;
     this.benchOpen = false;
+    this.graphOpen = false;
     this.session = null;
     this.selectedPath = null;
     this.notes = [];
@@ -175,6 +184,7 @@ class AppStore {
 
   async selectNotebook(path: string, heading?: string | null) {
     this.benchOpen = false;
+    this.graphOpen = false;
     if (this.session?.path !== path) {
       try {
         await this.session?.flush();
@@ -227,11 +237,14 @@ class AppStore {
 
   showRail(view: RailView) {
     const bench = view === "review";
-    if (this.railView === view && this.sidebarOpen && this.benchOpen === bench) this.sidebarOpen = false;
+    const graph = view === "graph";
+    if (this.railView === view && this.sidebarOpen && this.benchOpen === bench && this.graphOpen === graph)
+      this.sidebarOpen = false;
     else {
       this.railView = view;
       this.sidebarOpen = true;
       this.benchOpen = bench;
+      this.graphOpen = graph;
     }
   }
 
@@ -239,6 +252,13 @@ class AppStore {
   showBench() {
     this.railView = "review";
     this.benchOpen = true;
+    this.graphOpen = false;
+  }
+
+  showGraph() {
+    this.railView = "graph";
+    this.graphOpen = true;
+    this.benchOpen = false;
   }
 
   /** The folder new notebooks go into: the open notebook's folder, else the workspace. */

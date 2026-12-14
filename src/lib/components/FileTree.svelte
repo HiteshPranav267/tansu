@@ -8,6 +8,7 @@
   import type { TreeNode } from "../api";
   import { app } from "../stores/app.svelte";
   import { subjectColour } from "../tree";
+  import { vault } from "../stores/vault.svelte";
   import FileTree from "./FileTree.svelte";
   import { moveItem, newFolder, newNotebook, renameItem } from "../stores/fileops";
 
@@ -42,6 +43,7 @@
             { label: "Rename…", run: () => renameItem(node.path) },
             { label: "Move to…", run: () => moveItem(node.path) },
             { label: "Export…", run: () => void (app.exportReq = { paths: [node.path] }) },
+            { label: "Export as Jupyter…", run: () => vault.exportJupyter(node.path) },
           ];
     app.menu = { x: e.clientX, y: e.clientY, items };
   }

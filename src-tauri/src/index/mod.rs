@@ -8,12 +8,13 @@ pub mod notes;
 pub mod search;
 pub mod tasks;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use notes::NoteInfo;
 use search::SearchIndex;
 
+use crate::commands::search::LinkGraph;
 use crate::error::AppResult;
 use crate::vault::tree::{list_notebooks, scan_vault};
 
@@ -83,6 +84,43 @@ impl VaultIndex {
     pub fn backlinks(&self, to: &str) -> Vec<links::Backlink> {
         let all: Vec<&NoteInfo> = self.notes.values().collect();
         links::backlinks(&all, to)
+    }
+
+    pub fn graph(&self) -> LinkGraph {
+        let mut notes: Vec<String> = self.notes.keys().cloned().collect();
+        notes.sort();
+        let place: HashMap<&str, usize> = notes
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.as_str(), i))
+            .collect();
+        let mut links = BTreeSet::new();
+        let mut missing: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for n in self.notes.values() {
+            for l in &n.links {
+                match self.resolve(&l.target, &n.path) {
+                    Some(to) if to != n.path => {
+                        let (a, b) = (place[n.path.as_str()], place[to.as_str()]);
+                        links.insert((a.min(b), a.max(b)));
+                    }
+                    Some(_) => {}
+                    // `[[spice:run.raw]]` shows a file; it isn't a link.
+                    None if l.target.contains(':') => {}
+                    None => {
+                        let t = l.target.trim().to_string();
+                        missing.entry(t).or_default().insert(n.path.clone());
+                    }
+                }
+            }
+        }
+        LinkGraph {
+            links: links.into_iter().collect(),
+            missing: missing
+                .into_iter()
+                .map(|(t, from)| (t, from.into_iter().collect()))
+                .collect(),
+            notes,
+        }
     }
 
     /// Tags with how many notebooks use each, most used first.

@@ -34,6 +34,8 @@ pub async fn pick_vault(
         .into_path()
         .map_err(|e| AppError::Other(e.to_string()))?;
 
+    // Keep the last changes of the vault that is being left.
+    crate::services::commit_history(&app);
     let tree = scan_vault(&root)?;
     {
         let mut inner = state.lock();
@@ -48,6 +50,7 @@ pub async fn pick_vault(
 /// Close the vault for this session and forget it in settings.
 #[tauri::command]
 pub fn close_vault(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+    crate::services::commit_history(&app);
     crate::services::stop(&app);
     let mut inner = state.lock();
     inner.vault = None;

@@ -5,11 +5,15 @@ mod bib;
 mod calc;
 mod clock;
 mod commands;
+mod crypto;
 mod engines;
 mod error;
 mod fsutil;
+mod history;
 mod index;
+mod ipynb;
 mod library;
+mod locking;
 mod notebook;
 mod parsers;
 mod protocol;
@@ -38,6 +42,7 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             app.manage(AppState::new(data_dir));
             services::start(app.handle());
+            services::keep_history(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -48,9 +53,15 @@ pub fn run() {
             commands::vault::close_vault,
             commands::notebook::open_notebook,
             commands::notebook::save_notebook,
-            commands::notebook::list_snapshots,
-            commands::notebook::read_snapshot,
-            commands::notebook::restore_snapshot,
+            commands::notebook::list_versions,
+            commands::notebook::read_version,
+            commands::notebook::restore_version,
+            commands::guard::history_info,
+            commands::guard::set_history,
+            commands::guard::commit_history,
+            commands::guard::lock_workspace,
+            commands::guard::unlock_workspace,
+            commands::guard::unprotect_workspace,
             commands::assets::save_asset_bytes,
             commands::assets::import_asset_files,
             commands::assets::save_generated,
@@ -59,7 +70,10 @@ pub fn run() {
             commands::search::backlinks,
             commands::search::resolve_link,
             commands::search::list_tags,
+            commands::search::link_graph,
             commands::search::rebuild_index,
+            commands::ipynb::import_ipynb,
+            commands::ipynb::export_ipynb,
             commands::files::create_notebook,
             commands::files::create_folder,
             commands::files::rename_item,
@@ -111,6 +125,7 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 app.state::<AppState>().engines.shutdown_all();
                 app.state::<AppState>().serial.close_all();
+                services::commit_history(app);
             }
         });
 }

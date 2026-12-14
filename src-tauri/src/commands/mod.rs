@@ -6,6 +6,8 @@ pub mod assets;
 pub mod engines;
 pub mod export;
 pub mod files;
+pub mod guard;
+pub mod ipynb;
 pub mod lab;
 pub mod notebook;
 pub mod parsers;

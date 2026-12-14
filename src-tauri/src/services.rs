@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -10,8 +11,10 @@ use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::history;
 use crate::index::cards::fnv;
 use crate::index::VaultIndex;
+use crate::locking;
 use crate::review::ReviewStore;
 use crate::state::AppState;
 use crate::vault::NOTEBOOK_EXT;
@@ -54,6 +57,8 @@ pub fn start(app: &AppHandle) {
     let mut reviews = state.reviews.lock().unwrap_or_else(|e| e.into_inner());
     *reviews = None;
     let Some(root) = root else { return };
+    locking::recover(&root);
+    state.dirty.store(true, Ordering::Relaxed);
     *reviews = open_reviews(&data_dir, &root);
     drop(reviews);
 
@@ -89,6 +94,42 @@ pub fn stop(app: &AppHandle) {
     *state.reviews.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
+/// Forget the index on disk too: after locking a workspace it would still
+/// hold words from its notes.
+pub fn rebuild_from_scratch(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let data_dir = state.data_dir();
+    stop(app);
+    if let Ok(root) = state.vault_root() {
+        let _ = std::fs::remove_dir_all(index_dir(&data_dir, &root));
+    }
+    // The last export may hold a copy as well; it is our own scratch folder.
+    let _ = std::fs::remove_dir_all(data_dir.join("export"));
+    start(app);
+}
+
+/// Commit the vault if its history is on and something changed.
+pub fn commit_history(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let Ok(root) = state.vault_root() else { return };
+    if !state.dirty.load(Ordering::Relaxed) || !history::is_on(&root) {
+        return;
+    }
+    state.dirty.store(false, Ordering::Relaxed);
+    if let Err(e) = history::commit(&root) {
+        state.dirty.store(true, Ordering::Relaxed);
+        eprintln!("history: {e}");
+    }
+}
+
+/// Runs for as long as the app does: one commit every ten minutes at most.
+pub fn keep_history(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(600));
+        commit_history(&app);
+    });
+}
+
 fn watch(app: AppHandle, root: PathBuf) -> notify::Result<RecommendedWatcher> {
     let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
     let mut watcher = notify::recommended_watcher(tx)?;
@@ -122,6 +163,7 @@ fn watch(app: AppHandle, root: PathBuf) -> notify::Result<RecommendedWatcher> {
                 continue;
             }
             let st = app.state::<AppState>();
+            st.dirty.store(true, Ordering::Relaxed);
             if let Some(idx) = st.index.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
                 for p in &paths {
                     let _ = idx.refresh(p);

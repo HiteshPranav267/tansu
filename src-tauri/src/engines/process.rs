@@ -43,6 +43,11 @@ fn resolve(name: &str) -> std::ffi::OsString {
 
 /// Run to completion with a time limit; returns (success, stdout + stderr).
 pub fn run_capture(args: &[String], timeout: Duration) -> Result<(bool, String), String> {
+    run_split(args, timeout).map(|(ok, out, err)| (ok, out + &err))
+}
+
+/// The same, with stdout and stderr kept apart.
+pub fn run_split(args: &[String], timeout: Duration) -> Result<(bool, String, String), String> {
     if args.is_empty() {
         return Err("empty command".into());
     }
@@ -55,9 +60,11 @@ pub fn run_capture(args: &[String], timeout: Duration) -> Result<(bool, String),
     let out = drain(child.stdout.take());
     let err = drain(child.stderr.take());
     let ok = wait_with_timeout(&mut child, timeout)?;
-    let mut text = out.join().unwrap_or_default();
-    text.push_str(&err.join().unwrap_or_default());
-    Ok((ok, text))
+    Ok((
+        ok,
+        out.join().unwrap_or_default(),
+        err.join().unwrap_or_default(),
+    ))
 }
 
 fn drain<R: Read + Send + 'static>(r: Option<R>) -> std::thread::JoinHandle<String> {

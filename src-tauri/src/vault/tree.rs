@@ -23,6 +23,10 @@ pub struct VaultTree {
     /// Folder name of the vault, e.g. `dev-vault`.
     pub name: String,
     pub workspaces: Vec<Workspace>,
+    /// Workspaces locked with a password right now (their folder is gone).
+    pub locked: Vec<String>,
+    /// Every workspace with a password, locked or not.
+    pub protected: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -94,6 +98,8 @@ pub fn scan_vault(root: &Path) -> AppResult<VaultTree> {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "vault".into()),
         workspaces,
+        locked: crate::locking::locked(root),
+        protected: crate::locking::protected(root),
     })
 }
 

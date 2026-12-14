@@ -85,6 +85,21 @@ button {
 }
 
 /* A plain hairline button */
+/* Native controls in the theme's own colours. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) transparent;
+}
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .btn {
   display: inline-flex;
   align-items: center;

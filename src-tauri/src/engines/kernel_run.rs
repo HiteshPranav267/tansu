@@ -1,6 +1,7 @@
 //! Running a cell on a Jupyter kernel: start the kernel on first use, then
 //! turn bridge events into outputs (images are saved as files).
 
+use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -131,7 +132,7 @@ impl Engines {
                 push_merged(&mut outs, o);
             }
             "data" => {
-                if let Some(o) = data_output(&v["data"], req, &mut n_files) {
+                if let Some(o) = data_output(&v["data"], req.bundle, req.cell_id, &mut n_files) {
                     emit(Event::Output(o.clone()));
                     outs.push(o);
                 }
@@ -171,7 +172,7 @@ fn push_merged(outs: &mut Vec<Output>, o: Output) {
 }
 
 /// Pick the richest MIME type a kernel sent; images become files.
-fn data_output(data: &Value, req: &Request, n: &mut usize) -> Option<Output> {
+pub fn data_output(data: &Value, bundle: &Path, cell_id: &str, n: &mut usize) -> Option<Output> {
     let s = |k: &str| {
         data.get(k)
             .and_then(|v| v.as_str().map(String::from).or_else(|| join_lines(v)))
@@ -179,7 +180,7 @@ fn data_output(data: &Value, req: &Request, n: &mut usize) -> Option<Output> {
     // Schematics: SVG drawn in the ink colour, recoloured by the theme.
     if let Some(svg) = s("application/vnd.tansu.schematic+svg") {
         *n += 1;
-        let path = outputs::save_file(req.bundle, req.cell_id, *n, "svg", svg.as_bytes()).ok()?;
+        let path = outputs::save_file(bundle, cell_id, *n, "svg", svg.as_bytes()).ok()?;
         return Some(Output::File {
             kind: "schematic".into(),
             path,
@@ -194,7 +195,7 @@ fn data_output(data: &Value, req: &Request, n: &mut usize) -> Option<Output> {
         };
         let (kind, path) = (f["kind"].as_str()?, f["path"].as_str()?);
         let name = path.strip_prefix("assets/")?;
-        if name.contains(['/', '\\', ':']) || !req.bundle.join("assets").join(name).is_file() {
+        if name.contains(['/', '\\', ':']) || !bundle.join("assets").join(name).is_file() {
             return None;
         }
         return Some(Output::File {
@@ -205,15 +206,25 @@ fn data_output(data: &Value, req: &Request, n: &mut usize) -> Option<Output> {
     if let Some(b64) = s("image/png") {
         let bytes = jupyter::base64_decode(&b64)?;
         *n += 1;
-        let path = outputs::save_file(req.bundle, req.cell_id, *n, "png", &bytes).ok()?;
+        let path = outputs::save_file(bundle, cell_id, *n, "png", &bytes).ok()?;
         return Some(Output::Image {
             path,
             mime: "image/png".into(),
         });
     }
+    // Kernels rarely send JPEG, but imported notebooks contain it.
+    if let Some(b64) = s("image/jpeg") {
+        let bytes = jupyter::base64_decode(&b64)?;
+        *n += 1;
+        let path = outputs::save_file(bundle, cell_id, *n, "jpg", &bytes).ok()?;
+        return Some(Output::Image {
+            path,
+            mime: "image/jpeg".into(),
+        });
+    }
     if let Some(svg) = s("image/svg+xml") {
         *n += 1;
-        let path = outputs::save_file(req.bundle, req.cell_id, *n, "svg", svg.as_bytes()).ok()?;
+        let path = outputs::save_file(bundle, cell_id, *n, "svg", svg.as_bytes()).ok()?;
         return Some(Output::Image {
             path,
             mime: "image/svg+xml".into(),

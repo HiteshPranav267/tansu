@@ -3,7 +3,7 @@
 
 pub mod detect;
 pub mod jupyter;
-mod kernel_run;
+pub mod kernel_run;
 pub mod manifest;
 pub mod outputs;
 pub mod process;

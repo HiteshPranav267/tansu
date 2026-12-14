@@ -8,6 +8,7 @@ use tauri::State;
 
 use crate::error::{AppError, AppResult};
 use crate::fsutil::write_atomic;
+use crate::locking;
 use crate::notebook::meta;
 use crate::state::AppState;
 use crate::vault::paths::to_rel;
@@ -85,6 +86,7 @@ pub fn create_folder(
     let root = state.vault_root()?;
     let name = check_name(&name)?;
     let dir = resolve_in_vault(&root, &parent)?.join(&name);
+    locking::check_free(&root, &to_rel(&root, &dir))?;
     ensure_free(&dir)?;
     fs::create_dir_all(&dir)?;
     Ok(to_rel(&root, &dir))
@@ -114,6 +116,8 @@ pub fn rename_item(
     };
     let parent = from.parent().unwrap_or(&root).to_path_buf();
     let to = parent.join(format!("{name}{ext}"));
+    locking::check_movable(&root, &path)?;
+    locking::check_free(&root, &to_rel(&root, &to))?;
     rename_path(&from, &to)?;
     Ok(to_rel(&root, &to))
 }
@@ -135,6 +139,7 @@ pub fn move_item(
     if !dest.is_dir() || dest_folder.ends_with(NOTEBOOK_EXT) {
         return Err(AppError::Other(format!("not a folder: {dest_folder}")));
     }
+    locking::check_movable(&root, &path)?;
     if dest.starts_with(&from) {
         return Err(AppError::Other("can't move a folder into itself".into()));
     }

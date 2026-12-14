@@ -41,9 +41,12 @@ code, outputs, images and data together, on your own disk, in plain files you ow
 | **Run**      | Python (Jupyter kernels), C++, Rust, Octave, shell and TCL, run locally, with outputs saved in the notebook                       |
 | **Simulate** | Verilog / SystemVerilog cells via Icarus Verilog or Verilator, with an inline waveform viewer for `.vcd` dumps                  |
 | **Draw**     | Timing diagrams (WaveDrom) and state machines / flowcharts (Mermaid), written as text                                             |
+| **Design**   | Register maps, state machines, filters, converters, phasors and PCB calculators, as cells or in a quick tools window              |
+| **Measure**  | Serial monitor with live plots, scope and logic captures, S-parameters, packet captures, and instruments over SCPI                |
 | **Attach**   | Paste or drop images, PDFs, CSVs and datasheets; they're copied into the notebook and shown inline                                |
 | **Report**   | Templates for weekly reports, lab reports and meeting notes; turn a week of daily logs into a report; export to PDF, DOCX or HTML |
 | **Remember** | Flashcards written inline (`Q: … :: A: …`), spaced repetition, and a daily review page                                        |
+| **Keep**     | Every earlier version with a word-by-word diff, workspaces locked with a password, and Jupyter notebooks in and out                |
 | **Find**     | Instant full-text search, `[[links]]`, backlinks and a command palette (`Ctrl K`)                                             |
 
 **Quiet by design**
@@ -65,6 +68,11 @@ code, outputs, images and data together, on your own disk, in plain files you ow
   <img src="docs/media/notebook-blueprint.png" width="100%" alt="Lecture notes in the Blueprint night theme, with numbered equations, a definition callout and the outline panel">
 </p>
 <p align="center"><sub>Blueprint: lecture notes with numbered equations and the outline open.</sub></p>
+
+<p align="center">
+  <img src="docs/media/graph-blueprint.png" width="100%" alt="The graph view: each folder is drawn as a chip, its notebooks as pins, and the links between them as circuit board traces">
+</p>
+<p align="center"><sub>The graph: folders are chips, notebooks are pins, links are traces.</sub></p>
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
@@ -94,12 +102,6 @@ Q: What causes metastability? :: A: A setup or hold time violation on a flip-flo
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
-## Screenshots
-
-*Coming with v0.1.*
-
-<p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
-
 ## Getting started
 
 ### Install
@@ -119,7 +121,7 @@ npm run tauri build    # build an installer
 ```
 
 **Optional engines** (Tansu detects them; each one unlocks a cell type):
-Python + `ipykernel` · Icarus Verilog / Verilator · `g++` · GNU Octave · `tclsh` · `pandoc`
+Python + `ipykernel` · Icarus Verilog / Verilator · `g++` · GNU Octave · `tclsh` · `ngspice` · `typst` · `pandoc` · `git` (version history)
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
@@ -149,7 +151,7 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 - [x] **7** Flashcards and daily review
 - [x] **8** Lab tools: serial monitor, scope and logic captures, S-parameters, packets, 3D, KiCad
 - [x] **9** Toolkits: registers, FSMs, filters, power, devices, instruments
-- [ ] **10** Jupyter import/export, history, graph view, encryption, installers
+- [x] **10** Jupyter import/export, history, graph view, encryption, installers
 - [ ] **11** Phone and tablet apps with local sync
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>

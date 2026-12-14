@@ -1,11 +1,13 @@
 //! Shared app state, handed to every command by Tauri.
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, MutexGuard};
 
 use crate::engines::Engines;
 use crate::error::{AppError, AppResult};
 use crate::index::VaultIndex;
+use crate::locking::Keys;
 use crate::review::ReviewStore;
 use crate::serial::SerialHub;
 use crate::settings::{self, Settings};
@@ -24,6 +26,10 @@ pub struct AppState {
     pub engines: Engines,
     /// Open serial ports.
     pub serial: SerialHub,
+    /// Keys of workspaces unlocked since the app started.
+    pub keys: Mutex<Keys>,
+    /// Something in the vault changed since the last history commit.
+    pub dirty: AtomicBool,
 }
 
 pub struct Inner {
@@ -57,6 +63,8 @@ impl AppState {
             watcher: Mutex::new(None),
             engines: Engines::default(),
             serial: SerialHub::default(),
+            keys: Mutex::default(),
+            dirty: AtomicBool::new(true),
             inner: Mutex::new(Inner {
                 settings,
                 settings_path,

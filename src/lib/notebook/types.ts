@@ -66,6 +66,16 @@ export interface Saved {
   written: boolean;
 }
 
+/** A commit of the vault's history that changed this notebook. */
+export interface CommitInfo {
+  id: string;
+  at: string;
+  message: string;
+  path: string;
+  added: number;
+  removed: number;
+}
+
 export interface SnapshotInfo {
   id: string;
   at: string;

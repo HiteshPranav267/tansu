@@ -2,6 +2,7 @@
   import { FolderOpen, X } from "@lucide/svelte";
   import { app } from "../stores/app.svelte";
   import logo from "../../../brand/logo-mincho.svg";
+  import VaultCare from "./panels/VaultCare.svelte";
   import EnginesPanel from "./panels/EnginesPanel.svelte";
 </script>
 
@@ -41,6 +42,8 @@
     {/if}
   </div>
 </section>
+
+{#if app.tree}<VaultCare />{/if}
 
 <section>
   <h3 class="label">Engines</h3>

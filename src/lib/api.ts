@@ -2,7 +2,8 @@
 // The frontend never touches the disk itself; it always asks Rust.
 
 import { invoke } from "@tauri-apps/api/core";
-import type { Document, OpenedNotebook, Saved, SnapshotInfo } from "./notebook/types";
+import type { LinkGraph } from "./graph/layout";
+import type { CommitInfo, Document, OpenedNotebook, Saved, SnapshotInfo } from "./notebook/types";
 
 export type Theme = "light" | "dark";
 
@@ -29,6 +30,20 @@ export interface VaultTree {
   root: string;
   name: string;
   workspaces: Workspace[];
+  /** Workspaces locked with a password right now. */
+  locked: string[];
+  /** Every workspace with a password, locked or not. */
+  protected: string[];
+}
+
+/** Version history of the vault (a local git repository). */
+export interface HistoryInfo {
+  git: string | null;
+  on: boolean;
+  /** The vault already has a repository that Tansu didn't turn on. */
+  existing: boolean;
+  last: string | null;
+  commits: number;
 }
 
 export interface SearchHit {
@@ -330,9 +345,24 @@ export const api = {
   openNotebook: (path: string) => invoke<OpenedNotebook>("open_notebook", { path }),
   saveNotebook: (path: string, doc: Document, expectedHash: string, bumpRevision: boolean, forceSnapshot = false) =>
     invoke<Saved>("save_notebook", { path, doc, expectedHash, bumpRevision, forceSnapshot }),
-  listSnapshots: (path: string) => invoke<SnapshotInfo[]>("list_snapshots", { path }),
-  readSnapshot: (path: string, id: string) => invoke<string>("read_snapshot", { path, id }),
-  restoreSnapshot: (path: string, id: string) => invoke<OpenedNotebook>("restore_snapshot", { path, id }),
+  listVersions: (path: string) =>
+    invoke<{ snapshots: SnapshotInfo[]; commits: CommitInfo[] }>("list_versions", { path }),
+  /** `at` is the file's path in a commit; null for an autosave snapshot. */
+  readVersion: (path: string, id: string, at: string | null) => invoke<string>("read_version", { path, id, at }),
+  restoreVersion: (path: string, id: string, at: string | null) =>
+    invoke<OpenedNotebook>("restore_version", { path, id, at }),
+
+  historyInfo: () => invoke<HistoryInfo>("history_info"),
+  setHistory: (on: boolean) => invoke<HistoryInfo>("set_history", { on }),
+  commitHistory: () => invoke<HistoryInfo>("commit_history"),
+  /** Without a password this only works if it was unlocked since the app started. */
+  lockWorkspace: (name: string, password: string | null) => invoke<void>("lock_workspace", { name, password }),
+  unlockWorkspace: (name: string, password: string) => invoke<void>("unlock_workspace", { name, password }),
+  unprotectWorkspace: (name: string, password: string) => invoke<void>("unprotect_workspace", { name, password }),
+
+  /** Pick `.ipynb` files and copy them into `folder`. Returns the new paths. */
+  importIpynb: (folder: string) => invoke<string[]>("import_ipynb", { folder }),
+  exportIpynb: (path: string) => invoke<string | null>("export_ipynb", { path }),
 
   /** Send raw bytes (no JSON encoding) with the names in headers. */
   saveAssetBytes: (notebook: string, filename: string, bytes: Uint8Array) =>
@@ -350,6 +380,7 @@ export const api = {
   listNotes: () => invoke<NoteSummary[]>("list_notes"),
   backlinks: (path: string) => invoke<Backlink[]>("backlinks", { path }),
   resolveLink: (target: string, from: string) => invoke<string | null>("resolve_link", { target, from }),
+  linkGraph: () => invoke<LinkGraph>("link_graph"),
   listTags: () => invoke<[string, number][]>("list_tags"),
   rebuildIndex: () => invoke<void>("rebuild_index"),
 
