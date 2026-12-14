@@ -20,7 +20,7 @@ use crate::error::{AppError, AppResult};
 pub struct VaultTree {
     /// Absolute path of the vault, for display.
     pub root: String,
-    /// Folder name of the vault, e.g. `dev-vault`.
+    /// Folder name of the vault, e.g. `sample-vault`.
     pub name: String,
     pub workspaces: Vec<Workspace>,
     /// Workspaces locked with a password right now (their folder is gone).

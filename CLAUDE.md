@@ -12,8 +12,8 @@ This file holds the rules that apply to every session.
 - Comfortable with Python and C++; **new to Rust and Svelte**, so when you introduce a
   Rust/Svelte concept for the first time, add a short plain-English comment or explain it
   in your summary. Prefer simple, readable code over clever code.
-- Work **one feature at a time** (see `docs/SPEC.md` → Build plan). Finish it so it
-  actually runs, then summarise what was built and how to try it.
+- Work **one feature at a time**. Finish it so it actually runs, then summarise what was
+  built and how to try it.
 - Keep summaries concise; tables are welcome.
 
 ## Environment
@@ -29,8 +29,8 @@ This file holds the rules that apply to every session.
 - App source (this repo): `C:\Users\Hitesh\Documents\projects\tansu`
 - The user's real notes vault: `C:\Users\Hitesh\Documents\Tansu Vault` (MSc / Internship / Personal)
 - **Never read from or write to the real vault during development or tests.** Use the
-  sample vault at `dev-vault/` inside this repo.
-  The app picks its vault from settings; the dev build defaults to `dev-vault/`.
+  sample vault at `sample-vault/` inside this repo.
+  The app picks its vault from settings; the dev build defaults to `sample-vault/`.
 
 ## Stack
 | Layer | Choice |
@@ -62,29 +62,39 @@ Ask before adding any dependency not listed here, and prefer small, well-maintai
   cells on open. Show a running/idle/error state per kernel and allow interrupt/restart.
 - Keep Tauri capabilities/permissions minimal (scoped to the vault and app data dir).
 
-## Suggested repo layout
+## Repo layout
 ```
 tansu/
-├── CLAUDE.md
-├── docs/SPEC.md
-├── dev-vault/                 # sample notebooks for development
+├── README.md, CHANGELOG.md, LICENSE
+├── CLAUDE.md                  # this file
+├── docs/
+│   ├── SPEC.md                # the product spec
+│   ├── manual/                # phone install manual (LaTeX)
+│   └── media/                 # screenshots used in the README
+├── brand/                     # logo, banner, divider, app icon; alternates/ holds unused variants
+├── sample-vault/              # sample notebooks: the dev build opens it, tests read it
 ├── src/                       # Svelte frontend
-│   ├── lib/components/        # Sidebar, TopBar, StatusBar, CommandPalette, cells/*
-│   ├── lib/stores/
+│   ├── lib/components/        # sidebar, top bar, panels, cells, viewers
+│   ├── lib/stores/            # app state
 │   ├── lib/render/            # markdown, katex, mermaid, wavedrom
+│   ├── lib/tools/, dsp/, digital/   # calculators and engineering toolkits
 │   └── styles/                # theme tokens (CSS variables)
-└── src-tauri/
+├── tests/                     # frontend tests (npm test)
+├── mobile/                    # Android and iPhone shells and build scripts
+└── src-tauri/                 # Rust core and the Tauri shell
     ├── engines/               # built-in engine manifests (*.toml), see SPEC 4a
+    ├── templates/, export/    # notebook templates, Typst export styles
     └── src/
-        ├── commands/          # vault, notebook, search, kernel, export, srs
+        ├── commands/          # typed Tauri commands (vault, notebook, search, kernel, export, sync …)
         ├── notebook/          # .tansu parse/serialize
         ├── engines/           # manifest loader, detection, runners (jupyter + subprocess)
         ├── parsers/           # output parsers: vcd, spice-raw, touchstone, csv, logs, pcap
-        ├── search/
-        └── main.rs
+        ├── index/             # search, tasks, flashcards
+        ├── sync/              # phone sync (server on the computer, client on the phone)
+        └── lib.rs
 ```
 
-## Design system (summary — full prompt in docs/SPEC.md)
+## Design system (summary — details in docs/SPEC.md, section 6)
 Core idea: **engineering is chaotic; Tansu is calm.** Japanese minimalism (washi paper,
 red ink, lots of white space) combined with engineering-drawing precision (mono labels,
 title block, faint grid).
@@ -123,12 +133,12 @@ All colours as CSS variables in `src/styles/tokens.css`; never hard-code colours
 - Name: **Tansu (箪笥)**, the traditional Japanese chest of drawers: a place for everything, calm through order.
 - Brand assets are in `brand/` (SVG + 1024px PNG). Brand red: `#BC002D` on white.
 - App icon: generate all Tauri icon sizes from `brand/icon-mincho.png` with `npm run tauri icon brand/icon-mincho.png`
-  (unless the owner picks a different icon from `brand/preview.png`).
+  (unless the owner picks a different icon from `brand/alternates/preview.png`).
 - Splash / About screen and the PDF export cover use `brand/logo-mincho.svg`.
 - The kanji in the SVGs are already converted to vector paths, so no Japanese font is needed at runtime.
 
 ## README
 - `README.md` is written in a calm, minimal voice: keep that tone. Header art is
   `brand/banner.svg` (animated falling petals) and section dividers use `brand/divider.svg`.
-- When a milestone is finished, tick the matching Roadmap item in the README and keep the
-  screenshots in `docs/media/` up to date.
+- Keep the screenshots in `docs/media/` up to date, and add a line to `CHANGELOG.md` for
+  every user-visible change.

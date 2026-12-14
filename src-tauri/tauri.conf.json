@@ -27,6 +27,12 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Hitesh Pranav Reddy",
+    "copyright": "Copyright (c) 2026 Hitesh Pranav Reddy",
+    "license": "MIT",
+    "category": "Productivity",
+    "shortDescription": "A local-first notebook for engineers",
+    "longDescription": "Text, maths, runnable code, circuits and waveforms in one notebook, kept as plain files on your own disk.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

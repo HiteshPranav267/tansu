@@ -247,11 +247,7 @@ Built as engines, cell types or small tools, all following the plugin system.
 - PCB trace width (IPC-2221) and microstrip impedance, voltage divider finder (nearest E-series
   pair), E12/E24/E96 picker, resistor colour code, unit conversions, wire gauge.
 
-### Later
-- Truth table / K-map generator from a Boolean expression
-- Optional AI actions (summarise, make flashcards) using a user-provided API key, off by default
-
-## 6. UI design prompt (the look)
+## 6. Design system (the look)
 **Aesthetic: "Calm in the chaos".** Engineering is chaotic (deadlines, logs, waveforms,
 half-finished experiments); Tansu should feel like opening a well-kept chest of drawers in
 a quiet room. Japanese minimalism (washi paper, red ink, generous white space, a hint of
@@ -313,25 +309,7 @@ Export dialog with live PDF preview; empty state = blank drawing sheet with "Ope
 **Avoid:** gradients, glassmorphism, emoji icons, bubbly rounded cards, default component-library styling.
 All text meets WCAG AA contrast.
 
-## 7. Build plan
-Each milestone ends with a running app, passing checks, and a commit.
-
-| Milestone | Deliverable |
-|---|---|
-| 0 | Check environment. Scaffold Tauri 2 + Svelte 5 + TS. Git init + `.gitignore`. Theme tokens, fonts, app shell (rail, sidebar, top bar, status bar, empty state). Create `dev-vault/` with 3 sample notebooks. Open a vault and show the tree. |
-| 1 | `.tansu` parser/serializer with round-trip tests. Open/edit/save text cells in CodeMirror with live preview: Markdown, KaTeX (numbered), callouts, highlighted code (not runnable yet). Paste/drag images into `assets/`. Autosave + snapshots. Title block. |
-| 2 | tantivy search, ⌘K palette, `[[links]]` + backlinks, outline, tags, new notebook / rename / move. |
-| 3 | **Engine plugin system** (manifest loader, detection, Settings → Engines, output-type registry). Runnable cells on top of it: Python via Jupyter kernel (rich outputs, plots), shell/PowerShell/TCL subprocess. Outputs saved to `outputs/` and shown on reopen. Kernel status, interrupt, restart. |
-| 4 | Engineering cells: Mermaid, WaveDrom, Verilog/SV (iverilog/verilator) with VCD waveform viewer, C++ and Rust compile-and-run, CSV table + quick plot, PDF viewer, Octave. |
-| 5 | Analysis cells: **interactive parameters/sliders**, SPICE (ngspice) with plots, SymPy, plot presets (Bode, pole-zero, step, Nyquist, root locus), Schemdraw, unit calculator, formula & constants library, log viewer, Make/TCL flow cell, Typst/LaTeX cell. |
-| 6 | Templates, tasks view, daily log → weekly report, export (Typst PDF in two styles, DOCX via pandoc, HTML), citations, component cards. |
-| 7 | Flashcards + SRS + review bench + heatmap + mistake log. |
-| 8 | Lab & hardware: serial monitor with live plot, build & flash, scope/logic capture import with cursors, Touchstone + Smith chart, KiCad preview, 3D model viewer, pcap viewer. |
-| 9 | Domain toolkits: register map editor, number format converter, FSM designer, synthesis/timing report viewer, netlist schematic, filter designer, comms plots, converter/phasor/per-unit/load-flow/machine/battery calculators, device curves, instrument control (SCPI), quick PCB tools. |
-| 10 | `.ipynb` import/export, vault git history with diffs, graph view, workspace encryption, theme polish, installer build (`tauri build` → `.msi`). |
-| 11 | **Mobile companion (iOS + Android) + local sync**, see 7a. |
-
-## 7a. Mobile companion and local sync
+## 7. Mobile app and local sync
 - **App:** the same Svelte pages and Rust core as the computer app, with a phone layout (one column, tabs) and a
   tablet layout. The core is built without the `desktop` feature (no Tauri, no engines, no git), and a small native
   shell shows the pages in the system's web view: `mobile/ios` (Objective-C) and `mobile/android` (Java). Native
@@ -360,5 +338,8 @@ Each milestone ends with a running app, passing checks, and a commit.
   - Engine definitions never come from a phone. Outputs and vault settings come from the computer.
   - SQLite/tantivy caches are rebuilt locally on each device, never synced.
 
-## 8. Non-goals
-Multi-user, cloud sync service, real-time collaboration, handwriting/tablet input.
+## 8. Not included
+**Non-goals:** multi-user use, a cloud sync service, real-time collaboration, handwriting and pen input.
+
+**Ideas that are not built:** a truth table / K-map generator from a Boolean expression, and optional AI actions
+(summarise, make flashcards) with the user's own API key, off by default.

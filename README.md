@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <img alt="status" src="https://img.shields.io/badge/status-in%20development-BC002D?style=flat-square">
-  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-1C1C1C?style=flat-square">
+  <img alt="version" src="https://img.shields.io/badge/version-0.1.0-BC002D?style=flat-square">
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20iOS-1C1C1C?style=flat-square">
   <img alt="built with" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-8C8580?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-E5DED6?style=flat-square&labelColor=8C8580">
 </p>
@@ -114,24 +114,38 @@ Q: What causes metastability? :: A: A setup or hold time violation on a flip-flo
 
 ## Getting started
 
-### Install
+### Install on Windows
 
-Prebuilt installers will be on the [Releases](../../releases) page from v0.1.
-
-### Build from source
-
-Requires [Rust](https://rustup.rs) (stable), [Node.js](https://nodejs.org) 20+, and on Windows the WebView2 runtime (preinstalled on Windows 11).
+Build the installer once, then install Tansu like any other program. You need [Rust](https://rustup.rs) (stable) and
+[Node.js](https://nodejs.org) 20 or newer. The WebView2 runtime is already part of Windows 11.
 
 ```bash
-git clone https://github.com/<your-username>/tansu.git
+git clone https://github.com/HiteshPranav267/tansu.git
 cd tansu
 npm install
-npm run tauri dev      # run in development
-npm run tauri build    # build an installer
+npm run tauri build
 ```
 
-**Phone apps** are built on Windows too, no Mac needed, and installed from a file. The
-[manual](docs/manual/tansu-mobile-manual.tex) covers Android and iPhone, from the first install to the first sync.
+The installers are written to `src-tauri/target/release/bundle/`: run `nsis/Tansu_0.1.0_x64-setup.exe` (or the `.msi`
+next to it) and open Tansu from the Start menu. Windows SmartScreen may warn about an unsigned app: choose
+**More info, then Run anyway**. After that Tansu needs no terminal and no Node.
+
+Tansu is a Tauri 2 app and should build the same way on Linux and macOS, but I've only run it on Windows.
+
+### First run
+
+1. Press **Open vault** and pick a folder. A vault is just a folder: your notebooks go inside it, in workspaces (one
+   folder each, like MSc or Internship). An empty folder is fine.
+2. To look around first, open the [`sample-vault/`](sample-vault) folder from this repo: it has lecture notes,
+   a testbench with a waveform, daily logs and a weekly report.
+3. In an empty vault, press **New folder** in the sidebar to make your first workspace, then **New notebook**
+   (`Ctrl N`). `Ctrl K` opens the command palette.
+4. Press Run on a code cell. If the tool it needs isn't installed, the cell says which one to install.
+
+### Phone apps
+
+The Android and iPhone apps are built on Windows too, with no Mac, and installed from a file. The
+[manual](docs/manual/tansu-mobile-manual.tex) covers both, from the first install to the first sync.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File mobile\setup-tools.ps1     # once: about 1.1 GB of build tools
@@ -139,8 +153,32 @@ powershell -ExecutionPolicy Bypass -File mobile\build-android.ps1   # mobile\out
 powershell -ExecutionPolicy Bypass -File mobile\build-ios.ps1       # mobile\out\Tansu-<version>.ipa
 ```
 
-**Optional engines** (Tansu detects them; each one unlocks a cell type):
-Python + `ipykernel` · Icarus Verilog / Verilator · `g++` · GNU Octave · `tclsh` · `ngspice` · `typst` · `pandoc` · `git` (version history)
+To pair a phone, turn on **Phone** in the computer's Settings, press **Pair a phone**, and type the address and code
+it shows into the phone's Settings. Both must be on the same Wi-Fi.
+
+### Optional engines
+
+Tansu detects these on your machine, and each one unlocks a cell type. Without one, its cell says what to install.
+
+| Tool | Unlocks |
+| ---- | ------- |
+| Python + `ipykernel` | Python cells, plots, SymPy, Schemdraw |
+| Icarus Verilog or Verilator | Verilog / SystemVerilog cells with waveforms |
+| `g++`, Rust | C++ and Rust cells |
+| GNU Octave | Octave cells |
+| `tclsh` | TCL cells |
+| `ngspice` | SPICE circuits with plots |
+| `typst`, `pandoc` | PDF and DOCX export |
+| `git` | Version history |
+
+### Develop
+
+```bash
+npm run tauri dev      # run with live reload; opens sample-vault/ the first time
+npm run check          # type check
+npm test               # frontend tests
+cargo test             # Rust tests, from src-tauri/
+```
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
@@ -153,26 +191,18 @@ Python + `ipykernel` · Icarus Verilog / Verilator · `g++` · GNU Octave · `tc
 | Interface | Svelte 5 + TypeScript, CodeMirror 6                                                |
 | Rendering | markdown-it, KaTeX, Mermaid, WaveDrom                                              |
 | Export    | Typst (PDF), pandoc (DOCX), HTML                                                   |
-| Phones    | The same core and pages in a small native shell, Objective-C on iOS, Java on Android |
-
-See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
+| Phones    | The same core and pages in a small native shell: Objective-C on iOS, Java on Android |
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
-## Roadmap
+## Documentation
 
-- [x] **0** App shell, themes, open a vault
-- [x] **1** Notebook format, editor, maths, images
-- [x] **2** Search, command palette, links and backlinks
-- [x] **3** Runnable Python and shell cells
-- [x] **4** Verilog + waveform viewer, C++/Rust, diagrams, CSV, PDF
-- [x] **5** Sliders, SPICE, SymPy, plot presets, unit calculator, logs
-- [x] **6** Templates, tasks, weekly reports, export, citations, part cards
-- [x] **7** Flashcards and daily review
-- [x] **8** Lab tools: serial monitor, scope and logic captures, S-parameters, packets, 3D, KiCad
-- [x] **9** Toolkits: registers, FSMs, filters, power, devices, instruments
-- [x] **10** Jupyter import/export, history, graph view, encryption, installers
-- [ ] **11** Phone and tablet apps with local sync
+| | |
+| --- | --- |
+| [`docs/SPEC.md`](docs/SPEC.md) | What Tansu does and how it looks: the notebook format, cell types, engine plugins |
+| [`docs/manual/`](docs/manual) | Installing and syncing the phone apps (LaTeX source) |
+| [`mobile/`](mobile) | The Android and iPhone shells and their build scripts |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version |
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 

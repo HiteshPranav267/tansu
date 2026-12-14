@@ -247,8 +247,8 @@ mod tests {
     use crate::index::notes::read_note;
 
     #[test]
-    fn indexes_and_searches_the_dev_vault() {
-        let root = crate::settings::dev_vault_path();
+    fn indexes_and_searches_the_sample_vault() {
+        let root = crate::settings::sample_vault_path();
         let notes: Vec<_> = [
             "MSc/DSP/Lecture 05.tansu",
             "Internship/Week 03 Report.tansu",

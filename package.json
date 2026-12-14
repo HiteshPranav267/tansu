@@ -2,6 +2,13 @@
   "name": "tansu",
   "private": true,
   "version": "0.1.0",
+  "description": "Tansu: a local-first engineering notebook",
+  "license": "MIT",
+  "author": "Hitesh Pranav Reddy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HiteshPranav267/tansu.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

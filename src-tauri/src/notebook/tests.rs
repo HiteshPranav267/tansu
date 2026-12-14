@@ -16,8 +16,8 @@ fn round_trip(text: &str) {
 }
 
 #[test]
-fn dev_vault_notebooks_round_trip() {
-    let root = crate::settings::dev_vault_path();
+fn sample_vault_notebooks_round_trip() {
+    let root = crate::settings::sample_vault_path();
     let mut seen = 0;
     for rel in [
         "MSc/DSP/Lecture 05.tansu/notebook.md",

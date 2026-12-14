@@ -52,14 +52,14 @@ impl AppState {
         let settings_path = data_dir.join(settings::settings_file_name());
         let settings = settings::load(&settings_path);
 
-        // Use the saved vault if it still exists; dev builds fall back to dev-vault/.
+        // Use the saved vault if it still exists; dev builds fall back to sample-vault/.
         let saved = settings
             .vault_path
             .as_ref()
             .map(PathBuf::from)
             .filter(|p| p.is_dir());
         let vault = saved.or_else(|| {
-            let dev = settings::dev_vault_path();
+            let dev = settings::sample_vault_path();
             (cfg!(debug_assertions) && dev.is_dir()).then_some(dev)
         });
 

@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
-    watch: { ignored: ["**/src-tauri/**", "**/dev-vault/**"] },
+    watch: { ignored: ["**/src-tauri/**", "**/sample-vault/**"] },
   },
   build: {
     target: "es2022",

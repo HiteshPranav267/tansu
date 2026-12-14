@@ -55,10 +55,10 @@ pub fn save(path: &Path, settings: &Settings) -> AppResult<()> {
 }
 
 /// The sample vault shipped in the repo. Only used by dev builds.
-pub fn dev_vault_path() -> PathBuf {
+pub fn sample_vault_path() -> PathBuf {
     // `env!` reads a value at compile time: here, the folder holding Cargo.toml.
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    manifest.parent().unwrap_or(manifest).join("dev-vault")
+    manifest.parent().unwrap_or(manifest).join("sample-vault")
 }
 
 #[cfg(test)]
@@ -96,7 +96,7 @@ mod tests {
     }
 
     #[test]
-    fn dev_vault_is_in_the_repo() {
-        assert!(dev_vault_path().ends_with("dev-vault"));
+    fn sample_vault_is_in_the_repo() {
+        assert!(sample_vault_path().ends_with("sample-vault"));
     }
 }

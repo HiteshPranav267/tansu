@@ -2,6 +2,9 @@
 name = "tansu"
 version = "0.1.0"
 description = "Tansu: a local-first engineering notebook"
+authors = ["Hitesh Pranav Reddy"]
+license = "MIT"
+repository = "https://github.com/HiteshPranav267/tansu"
 edition = "2021"
 publish = false
 

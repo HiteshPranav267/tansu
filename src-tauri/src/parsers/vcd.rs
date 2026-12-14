@@ -195,7 +195,7 @@ b10 #
     fn reads_the_sample_vault_dump() {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../dev-vault/Personal/Verilog/Counter Testbench.tansu/assets/counter.vcd"
+            "/../sample-vault/Personal/Verilog/Counter Testbench.tansu/assets/counter.vcd"
         ))
         .unwrap();
         let v = parse(&text).unwrap();

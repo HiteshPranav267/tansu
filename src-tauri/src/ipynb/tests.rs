@@ -103,7 +103,7 @@ fn rejects_what_it_cannot_read() {
 #[ignore]
 fn ipynb_samples() {
     let out = std::path::PathBuf::from(std::env::var("TANSU_IPYNB_OUT").unwrap());
-    let root = crate::settings::dev_vault_path();
+    let root = crate::settings::sample_vault_path();
     let tree = crate::vault::scan_vault(&root).unwrap();
     for (i, p) in crate::vault::tree::list_notebooks(&tree)
         .iter()
