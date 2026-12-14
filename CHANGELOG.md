@@ -22,6 +22,10 @@
 - Moving a cell past another one sometimes took two clicks, and moving or deleting code cells could leave an empty
   text cell behind.
 
+**Upgrading from 0.1.0 on Windows**
+- If the installer says *Error launching installer* or *Unable to uninstall*, go back and choose **Do not uninstall**.
+  0.1.1 then installs over the old version. Your vault and settings are kept somewhere else and aren't touched.
+
 ## 0.1.0
 
 The first version.
