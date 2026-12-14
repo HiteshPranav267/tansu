@@ -1,12 +1,12 @@
-use tauri::{AppHandle, State};
-use tauri_plugin_dialog::DialogExt;
-
-use crate::error::{AppError, AppResult};
+#[cfg(feature = "desktop")]
+use crate::error::AppError;
+use crate::error::AppResult;
+use crate::host::State;
 use crate::state::AppState;
 use crate::vault::{scan_vault, VaultTree};
 
 /// The tree of the vault that is open right now.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn get_vault_tree(state: State<'_, AppState>) -> AppResult<VaultTree> {
     let root = state.vault_root()?;
     scan_vault(&root)
@@ -17,11 +17,13 @@ pub fn get_vault_tree(state: State<'_, AppState>) -> AppResult<VaultTree> {
 ///
 /// This is `async` so it runs off the main thread; the blocking dialog would
 /// otherwise freeze the window.
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn pick_vault(
-    app: AppHandle,
+    app: crate::host::AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<Option<VaultTree>> {
+    use tauri_plugin_dialog::DialogExt;
     let Some(picked) = app
         .dialog()
         .file()
@@ -48,8 +50,9 @@ pub async fn pick_vault(
 }
 
 /// Close the vault for this session and forget it in settings.
+#[cfg(feature = "desktop")]
 #[tauri::command]
-pub fn close_vault(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+pub fn close_vault(app: crate::host::AppHandle, state: State<'_, AppState>) -> AppResult<()> {
     crate::services::commit_history(&app);
     crate::services::stop(&app);
     let mut inner = state.lock();

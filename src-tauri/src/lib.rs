@@ -1,6 +1,14 @@
 //! Tansu backend. `main.rs` just calls `run()`.
+//!
+//! The `desktop` feature (on by default) is the computer app with Tauri.
+//! Without it this is the phone app's library; see `mobile.rs`.
+
+// The phone library leaves out running code, git and exports, so some shared
+// helpers have no caller there.
+#![cfg_attr(not(feature = "desktop"), allow(dead_code))]
 
 mod assets;
+mod base64;
 mod bib;
 mod calc;
 mod clock;
@@ -10,28 +18,34 @@ mod engines;
 mod error;
 mod fsutil;
 mod history;
+mod host;
 mod index;
+#[cfg(feature = "desktop")]
 mod ipynb;
 mod library;
 mod locking;
+#[cfg(not(feature = "desktop"))]
+pub mod mobile;
 mod notebook;
 mod parsers;
 mod protocol;
 mod review;
+#[cfg(feature = "desktop")]
 mod serial;
 mod services;
 mod settings;
 mod snapshots;
 mod state;
+mod sync;
 mod templates;
 mod vault;
 mod weekly;
 
-use tauri::Manager;
-
-use state::AppState;
-
+#[cfg(feature = "desktop")]
 pub fn run() {
+    use state::AppState;
+    use tauri::Manager;
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         // `vault://` serves files from the open vault only (images, PDFs…).
@@ -43,6 +57,11 @@ pub fn run() {
             app.manage(AppState::new(data_dir));
             services::start(app.handle());
             services::keep_history(app.handle().clone());
+            if app.state::<AppState>().lock().settings.phone_sync {
+                if let Err(e) = commands::sync::listen(app.handle()) {
+                    eprintln!("{e}");
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -91,10 +110,10 @@ pub fn run() {
             commands::parsers::read_vcd,
             commands::parsers::read_asset_text,
             commands::parsers::read_spice_raw,
-            commands::lab::serial_ports,
-            commands::lab::serial_open,
-            commands::lab::serial_close,
-            commands::lab::serial_write,
+            commands::serial::serial_ports,
+            commands::serial::serial_open,
+            commands::serial::serial_close,
+            commands::serial::serial_write,
             commands::lab::read_touchstone,
             commands::lab::read_pcap,
             commands::lab::read_pcap_packet,
@@ -113,6 +132,10 @@ pub fn run() {
             commands::review::review_overview,
             commands::review::grade_card,
             commands::review::tag_mistake,
+            commands::sync::phone_sync,
+            commands::sync::set_phone_sync,
+            commands::sync::pairing_code,
+            commands::sync::forget_phone,
             commands::export::export_tools,
             commands::export::export_build,
             commands::export::export_bytes,

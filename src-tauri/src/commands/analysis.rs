@@ -1,9 +1,9 @@
 //! Analysis cells: the unit calculator, the formula & constants library,
 //! and notebook parameters saved in `meta.json`.
 
+use crate::host::State;
 use serde::Serialize;
 use serde_json::Value;
-use tauri::State;
 
 use super::engines::Param;
 use super::notebook::locate;
@@ -21,7 +21,7 @@ pub struct LibraryInfo {
 }
 
 /// Evaluate a `calc` cell. Parameters and library entries are available by name.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn calc_eval(
     state: State<'_, AppState>,
     source: String,
@@ -37,7 +37,7 @@ pub fn calc_eval(
     calc::evaluate(&source, &params, &lib.consts, &lib.formulas)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn get_library(state: State<'_, AppState>) -> LibraryInfo {
     let vault = state.lock().vault.clone();
     let lib = library::load(vault.as_deref());
@@ -48,7 +48,7 @@ pub fn get_library(state: State<'_, AppState>) -> LibraryInfo {
 }
 
 /// Save the notebook's parameter values (`{"R": 22000}`) into `meta.json`.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn set_params(state: State<'_, AppState>, path: String, values: Value) -> AppResult<Value> {
     let root = state.vault_root()?;
     let bundle = locate(&root, &path)?

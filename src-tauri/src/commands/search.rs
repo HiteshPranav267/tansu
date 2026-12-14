@@ -1,7 +1,7 @@
 //! Search, links, backlinks and tags, served from the vault index.
 
+use crate::host::{AppHandle, State};
 use serde::Serialize;
-use tauri::{AppHandle, State};
 
 use crate::error::{AppError, AppResult};
 use crate::index::links::Backlink;
@@ -23,7 +23,7 @@ fn with_index<T>(
     }
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn search(
     state: State<'_, AppState>,
     query: String,
@@ -51,7 +51,7 @@ pub struct NoteSummary {
 }
 
 /// Titles and headings of every notebook, for the command palette.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_notes(state: State<'_, AppState>) -> AppResult<Vec<NoteSummary>> {
     with_index(&state, |i| {
         let mut v: Vec<NoteSummary> = i
@@ -73,12 +73,12 @@ pub fn list_notes(state: State<'_, AppState>) -> AppResult<Vec<NoteSummary>> {
     })
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn backlinks(state: State<'_, AppState>, path: String) -> AppResult<Vec<Backlink>> {
     with_index(&state, |i| Ok(i.backlinks(&path)))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn resolve_link(
     state: State<'_, AppState>,
     target: String,
@@ -87,7 +87,7 @@ pub fn resolve_link(
     with_index(&state, |i| Ok(i.resolve(&target, &from)))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_tags(state: State<'_, AppState>) -> AppResult<Vec<(String, usize)>> {
     with_index(&state, |i| Ok(i.tags()))
 }
@@ -103,13 +103,13 @@ pub struct LinkGraph {
 }
 
 /// Every link between notebooks, for the graph view.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn link_graph(state: State<'_, AppState>) -> AppResult<LinkGraph> {
     with_index(&state, |i| Ok(i.graph()))
 }
 
 /// Throw the index away and build it again from the files.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn rebuild_index(app: AppHandle) {
     crate::services::start(&app);
 }

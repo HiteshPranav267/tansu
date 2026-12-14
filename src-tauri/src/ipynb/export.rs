@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 
 use super::map_targets;
 use crate::assets::percent_decode;
-use crate::commands::export::base64;
+use crate::base64::encode as base64;
 use crate::engines::outputs::{load_all, safe_id, CellResult, Output};
 use crate::notebook::{Cell, Document};
 use crate::protocol::mime_for;

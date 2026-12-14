@@ -9,6 +9,7 @@ use crate::error::{AppError, AppResult};
 use crate::index::VaultIndex;
 use crate::locking::Keys;
 use crate::review::ReviewStore;
+#[cfg(feature = "desktop")]
 use crate::serial::SerialHub;
 use crate::settings::{self, Settings};
 
@@ -21,11 +22,16 @@ pub struct AppState {
     /// Flashcard history. Lock `index` first when both are needed.
     pub reviews: Mutex<Option<ReviewStore>>,
     /// Watches the vault folder; dropping it stops watching.
+    #[cfg(feature = "desktop")]
     pub watcher: Mutex<Option<notify::RecommendedWatcher>>,
     /// Engine detection cache, running cells and Jupyter kernels.
     pub engines: Engines,
     /// Open serial ports.
+    #[cfg(feature = "desktop")]
     pub serial: SerialHub,
+    /// Listens for phones while phone sync is on.
+    #[cfg(feature = "desktop")]
+    pub sync: Mutex<Option<crate::sync::server::Server>>,
     /// Keys of workspaces unlocked since the app started.
     pub keys: Mutex<Keys>,
     /// Something in the vault changed since the last history commit.
@@ -60,9 +66,13 @@ impl AppState {
         Self {
             index: Mutex::new(None),
             reviews: Mutex::new(None),
+            #[cfg(feature = "desktop")]
             watcher: Mutex::new(None),
             engines: Engines::default(),
+            #[cfg(feature = "desktop")]
             serial: SerialHub::default(),
+            #[cfg(feature = "desktop")]
+            sync: Mutex::default(),
             keys: Mutex::default(),
             dirty: AtomicBool::new(true),
             inner: Mutex::new(Inner {

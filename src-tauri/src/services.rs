@@ -4,14 +4,12 @@
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::Ordering;
-use std::sync::mpsc;
 use std::time::Duration;
 
-use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
 
 use crate::history;
+use crate::host::{AppHandle, Emitter, Manager};
 use crate::index::cards::fnv;
 use crate::index::VaultIndex;
 use crate::locking;
@@ -52,7 +50,7 @@ pub fn start(app: &AppHandle) {
         (inner.vault.clone(), inner.data_dir.clone())
     };
     *state.index.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    *state.watcher.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    stop_watching(&state);
     // Close the old one first, so its database file is free to be reopened.
     let mut reviews = state.reviews.lock().unwrap_or_else(|e| e.into_inner());
     *reviews = None;
@@ -81,6 +79,7 @@ pub fn start(app: &AppHandle) {
         }
     });
 
+    #[cfg(feature = "desktop")]
     match watch(app.clone(), root) {
         Ok(w) => *state.watcher.lock().unwrap_or_else(|e| e.into_inner()) = Some(w),
         Err(e) => eprintln!("file watcher unavailable: {e}"),
@@ -89,7 +88,7 @@ pub fn start(app: &AppHandle) {
 
 pub fn stop(app: &AppHandle) {
     let state = app.state::<AppState>();
-    *state.watcher.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    stop_watching(&state);
     *state.index.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *state.reviews.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
@@ -130,8 +129,41 @@ pub fn keep_history(app: AppHandle) {
     });
 }
 
-fn watch(app: AppHandle, root: PathBuf) -> notify::Result<RecommendedWatcher> {
-    let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
+fn stop_watching(_state: &AppState) {
+    #[cfg(feature = "desktop")]
+    {
+        *_state.watcher.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+}
+
+/// Bring the index up to date and tell the frontend. `tree`: files or folders
+/// were added, removed or renamed.
+pub fn changed(app: &AppHandle, paths: BTreeSet<String>, tree: bool) {
+    let st = app.state::<AppState>();
+    st.dirty.store(true, Ordering::Relaxed);
+    if let Some(idx) = st.index.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        for p in &paths {
+            let _ = idx.refresh(p);
+        }
+        if tree {
+            let _ = idx.sync_with_disk();
+        }
+    }
+    let _ = app.emit(
+        "vault-changed",
+        VaultChanged {
+            paths: paths.into_iter().collect(),
+            tree,
+        },
+    );
+}
+
+#[cfg(feature = "desktop")]
+fn watch(app: AppHandle, root: PathBuf) -> notify::Result<notify::RecommendedWatcher> {
+    use notify::event::ModifyKind;
+    use notify::{EventKind, RecursiveMode, Watcher};
+
+    let (tx, rx) = std::sync::mpsc::channel::<notify::Result<notify::Event>>();
     let mut watcher = notify::recommended_watcher(tx)?;
     watcher.watch(&root, RecursiveMode::Recursive)?;
 
@@ -145,40 +177,17 @@ fn watch(app: AppHandle, root: PathBuf) -> notify::Result<RecommendedWatcher> {
             let mut paths = BTreeSet::new();
             let mut tree = false;
             for ev in batch.into_iter().flatten() {
-                if matches!(ev.kind, EventKind::Create(_) | EventKind::Remove(_))
-                    || matches!(
-                        ev.kind,
-                        EventKind::Modify(notify::event::ModifyKind::Name(_))
-                    )
-                {
-                    tree = true;
-                }
-                for p in &ev.paths {
-                    if let Some(rel) = notebook_of(&root, p) {
-                        paths.insert(rel);
-                    }
-                }
+                tree |= matches!(
+                    ev.kind,
+                    EventKind::Create(_)
+                        | EventKind::Remove(_)
+                        | EventKind::Modify(ModifyKind::Name(_))
+                );
+                paths.extend(ev.paths.iter().filter_map(|p| notebook_of(&root, p)));
             }
-            if paths.is_empty() && !tree {
-                continue;
+            if !paths.is_empty() || tree {
+                changed(&app, paths, tree);
             }
-            let st = app.state::<AppState>();
-            st.dirty.store(true, Ordering::Relaxed);
-            if let Some(idx) = st.index.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-                for p in &paths {
-                    let _ = idx.refresh(p);
-                }
-                if tree {
-                    let _ = idx.sync_with_disk();
-                }
-            }
-            let _ = app.emit(
-                "vault-changed",
-                VaultChanged {
-                    paths: paths.into_iter().collect(),
-                    tree,
-                },
-            );
         }
         // The channel closes when the watcher is dropped: the thread ends.
     });
@@ -187,7 +196,7 @@ fn watch(app: AppHandle, root: PathBuf) -> notify::Result<RecommendedWatcher> {
 
 /// The notebook a changed file belongs to, as a vault-relative path.
 /// Hidden files and folders (temp files, `.tansu/` config) are ignored.
-fn notebook_of(root: &Path, path: &Path) -> Option<String> {
+pub fn notebook_of(root: &Path, path: &Path) -> Option<String> {
     let rel = path.strip_prefix(root).ok()?;
     let mut parts = Vec::new();
     let mut bundle: Option<String> = None;

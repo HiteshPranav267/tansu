@@ -1,7 +1,7 @@
 use serde::Serialize;
-use tauri::State;
 
 use crate::error::AppResult;
+use crate::host::State;
 use crate::settings::Theme;
 use crate::state::AppState;
 
@@ -16,7 +16,7 @@ pub struct AppInfo {
 
 // `#[tauri::command]` turns a normal function into something the frontend can
 // call with `invoke("get_app_info")`. `State<AppState>` is injected by Tauri.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn get_app_info(state: State<'_, AppState>) -> AppInfo {
     let inner = state.lock();
     AppInfo {
@@ -27,7 +27,7 @@ pub fn get_app_info(state: State<'_, AppState>) -> AppInfo {
     }
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn set_theme(state: State<'_, AppState>, theme: Theme) -> AppResult<()> {
     let mut inner = state.lock();
     inner.settings.theme = theme;

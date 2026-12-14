@@ -4,8 +4,8 @@ use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
+use crate::host::State;
 use serde::Serialize;
-use tauri::State;
 
 use crate::clock::{now_iso, Date};
 use crate::error::{AppError, AppResult};
@@ -84,7 +84,7 @@ fn note_opened(state: &AppState, path: &str, meta: Option<&serde_json::Value>) {
     }
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn open_notebook(state: State<'_, AppState>, path: String) -> AppResult<OpenedNotebook> {
     let root = state.vault_root()?;
     let loc = locate(&root, &path)?;
@@ -123,7 +123,7 @@ pub struct Saved {
     pub written: bool,
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn save_notebook(
     state: State<'_, AppState>,
     path: String,
@@ -175,7 +175,7 @@ pub struct Versions {
     pub commits: Vec<history::Version>,
 }
 
-#[tauri::command(async)]
+#[cfg_attr(feature = "desktop", tauri::command(async))]
 pub fn list_versions(state: State<'_, AppState>, path: String) -> AppResult<Versions> {
     let root = state.vault_root()?;
     let loc = locate(&root, &path)?;
@@ -187,7 +187,7 @@ pub fn list_versions(state: State<'_, AppState>, path: String) -> AppResult<Vers
 
 /// One earlier version. `at` is the file's path in a commit, and missing for
 /// a snapshot. The id `now` gives the file as it is.
-#[tauri::command(async)]
+#[cfg_attr(feature = "desktop", tauri::command(async))]
 pub fn read_version(
     state: State<'_, AppState>,
     path: String,
@@ -206,7 +206,7 @@ pub fn read_version(
 
 /// Put an earlier version back. The current text is snapshotted first, so this
 /// can be undone.
-#[tauri::command(async)]
+#[cfg_attr(feature = "desktop", tauri::command(async))]
 pub fn restore_version(
     state: State<'_, AppState>,
     path: String,

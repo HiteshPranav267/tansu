@@ -204,7 +204,7 @@ pub fn data_output(data: &Value, bundle: &Path, cell_id: &str, n: &mut usize) ->
         });
     }
     if let Some(b64) = s("image/png") {
-        let bytes = jupyter::base64_decode(&b64)?;
+        let bytes = crate::base64::decode(&b64)?;
         *n += 1;
         let path = outputs::save_file(bundle, cell_id, *n, "png", &bytes).ok()?;
         return Some(Output::Image {
@@ -214,7 +214,7 @@ pub fn data_output(data: &Value, bundle: &Path, cell_id: &str, n: &mut usize) ->
     }
     // Kernels rarely send JPEG, but imported notebooks contain it.
     if let Some(b64) = s("image/jpeg") {
-        let bytes = jupyter::base64_decode(&b64)?;
+        let bytes = crate::base64::decode(&b64)?;
         *n += 1;
         let path = outputs::save_file(bundle, cell_id, *n, "jpg", &bytes).ok()?;
         return Some(Output::Image {

@@ -7,8 +7,8 @@ use serde_json::Value;
 
 use super::{map_targets, text_of};
 use crate::assets::{percent_decode, save_bytes};
+use crate::base64::decode as base64_decode;
 use crate::clock::now_iso;
-use crate::engines::jupyter::base64_decode;
 use crate::engines::kernel_run::data_output;
 use crate::engines::outputs::{self, CellResult, Output};
 use crate::error::{AppError, AppResult};

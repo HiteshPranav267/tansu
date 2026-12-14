@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-use super::manifest::{split_args, Manifest};
+use super::manifest::{split_args, Kind, Manifest};
 use super::process::run_capture;
 
 #[derive(Debug, Clone, Serialize)]
@@ -18,6 +18,14 @@ pub struct Detection {
 }
 
 pub fn detect(m: &Manifest) -> Detection {
+    // Phones can't start other programs; code runs on the computer.
+    if cfg!(not(feature = "desktop")) && m.kind != Kind::Builtin {
+        return Detection {
+            found: false,
+            version: None,
+            error: Some("runs on the computer".into()),
+        };
+    }
     let Some(line) = m.detect.as_deref() else {
         return Detection {
             found: true,

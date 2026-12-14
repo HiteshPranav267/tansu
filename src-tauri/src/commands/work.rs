@@ -3,8 +3,8 @@
 
 use std::fs;
 
+use crate::host::State;
 use serde::Serialize;
-use tauri::State;
 
 use super::notebook::{locate, snapshots_for};
 use crate::bib::{self, Reference};
@@ -52,7 +52,7 @@ pub struct TaskItem {
 }
 
 /// Every task in the vault.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_tasks(state: State<'_, AppState>) -> AppResult<Vec<TaskItem>> {
     with_index(&state, |i| {
         let mut v: Vec<TaskItem> = i
@@ -73,7 +73,7 @@ pub fn list_tasks(state: State<'_, AppState>) -> AppResult<Vec<TaskItem>> {
 }
 
 /// Tick or untick a task in a notebook's file (a snapshot is kept first).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn set_task_done(
     state: State<'_, AppState>,
     path: String,
@@ -94,7 +94,7 @@ pub fn set_task_done(
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_templates(
     state: State<'_, AppState>,
     workspace: Option<String>,
@@ -105,7 +105,7 @@ pub fn list_templates(
 }
 
 /// New notebook `<folder>/<name>.tansu` from a template. Returns its path.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn create_from_template(
     state: State<'_, AppState>,
     folder: String,
@@ -139,7 +139,7 @@ pub struct Compiled {
 
 /// Compile the daily logs of `workspace` in the week containing `day` into a
 /// new "Week NN Report" in `folder` (or the workspace root).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn compile_week(
     state: State<'_, AppState>,
     workspace: String,
@@ -208,7 +208,7 @@ pub fn compile_week(
 }
 
 /// `<vault>/references.bib`, for `[@key]` citations.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn get_references(state: State<'_, AppState>) -> AppResult<Vec<Reference>> {
     let root = state.vault_root()?;
     Ok(fs::read_to_string(root.join("references.bib"))
@@ -232,7 +232,7 @@ pub struct PartCard {
 
 /// The component card for `[[part:NAME]]`: a notebook with `part: NAME`
 /// in its front matter (or with that name and `type: part`).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn part_card(state: State<'_, AppState>, name: String) -> AppResult<Option<PartCard>> {
     let root = state.vault_root()?;
     let want = name.trim().to_lowercase();

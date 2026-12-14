@@ -4,39 +4,41 @@
 
 use std::fs;
 
-use tauri::http::{header, Request, Response, StatusCode};
-use tauri::{Manager, Runtime, UriSchemeContext};
-
-use crate::assets::percent_decode;
+use crate::error::AppResult;
 use crate::state::AppState;
 use crate::vault::resolve_in_vault;
 
-pub fn handle<R: Runtime>(
-    ctx: UriSchemeContext<'_, R>,
-    req: Request<Vec<u8>>,
-) -> Response<Vec<u8>> {
-    let state = ctx.app_handle().state::<AppState>();
-    let Ok(root) = state.vault_root() else {
-        return status(StatusCode::SERVICE_UNAVAILABLE);
-    };
-    let rel = percent_decode(req.uri().path().trim_start_matches('/'));
-    let Ok(path) = resolve_in_vault(&root, &rel) else {
-        return status(StatusCode::FORBIDDEN);
-    };
-    match fs::read(&path) {
-        Ok(bytes) => Response::builder()
-            .header(header::CONTENT_TYPE, mime_for(&rel))
-            .header(header::CACHE_CONTROL, "no-cache")
-            .body(bytes)
-            .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR)),
-        Err(_) => status(StatusCode::NOT_FOUND),
-    }
+/// A vault file and its type. `rel` is already percent-decoded.
+pub fn read(state: &AppState, rel: &str) -> AppResult<(Vec<u8>, &'static str)> {
+    let path = resolve_in_vault(&state.vault_root()?, rel)?;
+    Ok((fs::read(path)?, mime_for(rel)))
 }
 
-fn status(code: StatusCode) -> Response<Vec<u8>> {
-    let mut r = Response::new(Vec::new());
-    *r.status_mut() = code;
-    r
+#[cfg(feature = "desktop")]
+pub fn handle<R: tauri::Runtime>(
+    ctx: tauri::UriSchemeContext<'_, R>,
+    req: tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
+    use crate::error::AppError;
+    use tauri::http::{header, Response, StatusCode};
+    use tauri::Manager;
+
+    let rel = crate::assets::percent_decode(req.uri().path().trim_start_matches('/'));
+    let fail = |code| {
+        let mut r = Response::new(Vec::new());
+        *r.status_mut() = code;
+        r
+    };
+    match read(&ctx.app_handle().state::<AppState>(), &rel) {
+        Ok((bytes, mime)) => Response::builder()
+            .header(header::CONTENT_TYPE, mime)
+            .header(header::CACHE_CONTROL, "no-cache")
+            .body(bytes)
+            .unwrap_or_else(|_| fail(StatusCode::INTERNAL_SERVER_ERROR)),
+        Err(AppError::NoVault) => fail(StatusCode::SERVICE_UNAVAILABLE),
+        Err(AppError::OutsideVault(_)) => fail(StatusCode::FORBIDDEN),
+        Err(_) => fail(StatusCode::NOT_FOUND),
+    }
 }
 
 pub fn mime_for(path: &str) -> &'static str {

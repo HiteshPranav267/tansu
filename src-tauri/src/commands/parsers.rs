@@ -2,10 +2,9 @@
 
 use std::path::PathBuf;
 
-use tauri::State;
-
 use super::notebook::locate;
 use crate::error::{AppError, AppResult};
+use crate::host::{background, AppHandle, Manager, State};
 use crate::parsers::spice_raw::{self, RawPlot};
 use crate::parsers::vcd::{self, Vcd};
 use crate::state::AppState;
@@ -29,21 +28,19 @@ pub(crate) fn file_of(state: &AppState, notebook: &str, rel: &str) -> AppResult<
     Ok(path)
 }
 
-#[tauri::command]
-pub async fn read_vcd(app: tauri::AppHandle, notebook: String, rel: String) -> AppResult<Vcd> {
-    use tauri::Manager;
-    tauri::async_runtime::spawn_blocking(move || {
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn read_vcd(app: AppHandle, notebook: String, rel: String) -> AppResult<Vcd> {
+    background(move || {
         let state = app.state::<AppState>();
         let path = file_of(&state, &notebook, &rel)?;
         let text = String::from_utf8_lossy(&std::fs::read(path)?).into_owned();
         vcd::parse(&text).map_err(AppError::Other)
     })
     .await
-    .map_err(|e| AppError::Other(e.to_string()))?
 }
 
 /// A text file (CSV, logs…), at most `max_bytes` of it.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn read_asset_text(
     state: State<'_, AppState>,
     notebook: String,
@@ -61,18 +58,16 @@ pub fn read_asset_text(
 }
 
 /// A SPICE `.raw` file: every plot in it (operating point, transient, AC…).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn read_spice_raw(
-    app: tauri::AppHandle,
+    app: AppHandle,
     notebook: String,
     rel: String,
 ) -> AppResult<Vec<RawPlot>> {
-    use tauri::Manager;
-    tauri::async_runtime::spawn_blocking(move || {
+    background(move || {
         let state = app.state::<AppState>();
         let path = file_of(&state, &notebook, &rel)?;
         spice_raw::parse(&std::fs::read(path)?).map_err(AppError::Other)
     })
     .await
-    .map_err(|e| AppError::Other(e.to_string()))?
 }

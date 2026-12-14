@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::host::State;
 use serde::Serialize;
-use tauri::State;
 
 use super::notebook::locate;
 use crate::clock::Date;
@@ -190,7 +190,7 @@ fn stale(notes: &[&NoteInfo], opened: &HashMap<String, Date>, today: Date) -> Ve
 }
 
 /// Everything the review screens show.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn review_overview(state: State<'_, AppState>, today: String) -> AppResult<Overview> {
     let today = date(&today)?;
     with_both(&state, |index, reviews| {
@@ -200,7 +200,7 @@ pub fn review_overview(state: State<'_, AppState>, today: String) -> AppResult<O
 }
 
 /// Grade a card 1–4 (Again, Hard, Good, Easy). Returns it with its new schedule.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn grade_card(
     state: State<'_, AppState>,
     path: String,
@@ -228,7 +228,7 @@ pub fn grade_card(
 }
 
 /// File a wrong answer under a type in the mistake log.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn tag_mistake(
     state: State<'_, AppState>,
     path: String,

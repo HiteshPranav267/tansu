@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use tauri::State;
+use crate::host::State;
 
 use crate::error::{AppError, AppResult};
 use crate::fsutil::write_atomic;
@@ -53,7 +53,7 @@ pub fn ensure_free(path: &Path) -> AppResult<()> {
 }
 
 /// New empty notebook `<folder>/<name>.tansu`. Returns its vault path.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn create_notebook(
     state: State<'_, AppState>,
     folder: String,
@@ -77,7 +77,7 @@ pub fn create_notebook(
 }
 
 /// New folder (or workspace, when `parent` is empty).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn create_folder(
     state: State<'_, AppState>,
     parent: String,
@@ -93,7 +93,7 @@ pub fn create_folder(
 }
 
 /// Rename a notebook or folder in place. Keeps the `.tansu` / `.md` ending.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn rename_item(
     state: State<'_, AppState>,
     path: String,
@@ -123,7 +123,7 @@ pub fn rename_item(
 }
 
 /// Move a notebook or folder into another folder.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn move_item(
     state: State<'_, AppState>,
     path: String,
@@ -169,7 +169,7 @@ fn rename_path(from: &Path, to: &Path) -> AppResult<()> {
 }
 
 /// Every folder in the vault (workspaces included), for the "Move to…" picker.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn list_folders(state: State<'_, AppState>) -> AppResult<Vec<String>> {
     let root = state.vault_root()?;
     let mut out = Vec::new();

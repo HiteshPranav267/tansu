@@ -28,6 +28,8 @@ pub enum Theme {
 pub struct Settings {
     pub vault_path: Option<String>,
     pub theme: Theme,
+    /// Listen for paired phones on the local network.
+    pub phone_sync: bool,
 }
 
 pub fn settings_file_name() -> &'static str {
@@ -73,15 +75,18 @@ mod tests {
         let s = load(&file);
         assert_eq!(s.vault_path, None);
         assert_eq!(s.theme, Theme::Light);
+        assert!(!s.phone_sync);
 
         let s = Settings {
             vault_path: Some("D:/Vault".into()),
             theme: Theme::Dark,
+            phone_sync: true,
         };
         save(&file, &s).unwrap();
         let back = load(&file);
         assert_eq!(back.vault_path.as_deref(), Some("D:/Vault"));
         assert_eq!(back.theme, Theme::Dark);
+        assert!(back.phone_sync);
 
         // A file from an older version with fewer fields still loads.
         fs::write(&file, r#"{"vaultPath":"E:/V"}"#).unwrap();

@@ -10,25 +10,42 @@ publish = false
 name = "tansu_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# The computer app. The phone app is the same code without these:
+# `cargo build --no-default-features`.
+default = ["desktop"]
+desktop = [
+    "dep:tauri",
+    "dep:tauri-build",
+    "dep:tauri-plugin-dialog",
+    "dep:notify",
+    "dep:serialport",
+]
+
+[[bin]]
+name = "tansu"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[[example]]
+name = "phone"
+
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2", features = [], optional = true }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-dialog = "2"
+tauri = { version = "2", features = [], optional = true }
+tauri-plugin-dialog = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 serde_yaml = "0.9.34"
 tantivy = "0.27"
-notify = "9"
+notify = { version = "9", optional = true }
+serialport = { version = "4.10", optional = true }
 toml = "0.9"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 argon2 = "0.6.0"
 chacha20poly1305 = "0.11.0"
 sha2 = "0.11.3"
 getrandom = "0.4.4"
-
-# Serial ports exist on computers only; the phone build leaves this out.
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-serialport = "4.10"

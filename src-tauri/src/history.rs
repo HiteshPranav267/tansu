@@ -32,6 +32,7 @@ Thumbs.db
 /.tansu/locked/
 /.tansu/lock-work/
 /.tansu/sync/
+/.tansu/trash/
 ";
 
 #[derive(Debug, Serialize)]

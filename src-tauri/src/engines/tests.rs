@@ -92,17 +92,6 @@ fn vault_manifest_overrides_builtin() {
     assert_eq!(problems.len(), 1);
 }
 
-#[test]
-fn base64_round_trip() {
-    assert_eq!(
-        jupyter::base64_decode("aGVsbG8gd29ybGQ=").unwrap(),
-        b"hello world"
-    );
-    assert_eq!(jupyter::base64_decode("YQ==\n").unwrap(), b"a");
-    assert_eq!(jupyter::base64_decode("YWI=").unwrap(), b"ab");
-    assert!(jupyter::base64_decode("**").is_none());
-}
-
 fn fake(id: &str, fence: &str, detect: Option<&str>, priority: i32) -> Manifest {
     let mut m = parse(&format!("id='{id}'\nname='{id}'\nfences=['{fence}']\nkind='subprocess'\ncommand='x'\npriority={priority}")).unwrap();
     m.detect = detect.map(String::from);
@@ -110,6 +99,7 @@ fn fake(id: &str, fence: &str, detect: Option<&str>, priority: i32) -> Manifest 
 }
 
 #[test]
+#[cfg(feature = "desktop")]
 fn choose_prefers_installed_then_priority() {
     let e = Engines::default();
     let all = vec![

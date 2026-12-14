@@ -5,16 +5,15 @@
 
 use std::collections::HashMap;
 
-use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
-
 use super::notebook::locate;
 use crate::engines::detect::Detection;
 use crate::engines::manifest::{self, Manifest};
 use crate::engines::outputs::{self, CellResult, Output};
 use crate::engines::{kernel_key, Choice, Event, Request};
 use crate::error::{AppError, AppResult};
+use crate::host::{background, AppHandle, Emitter, Manager, State};
 use crate::state::AppState;
+use serde::Serialize;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,14 +54,10 @@ pub(super) fn manifests(state: &AppState) -> (Vec<Manifest>, Vec<String>) {
     manifest::load_all(vault.as_deref())
 }
 
-fn blocking_err(e: impl std::fmt::Display) -> AppError {
-    AppError::Other(e.to_string())
-}
-
 /// Every engine, detecting all of them in parallel (cached after the first time).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn list_engines(app: AppHandle) -> AppResult<EngineList> {
-    tauri::async_runtime::spawn_blocking(move || {
+    background(move || {
         let state = app.state::<AppState>();
         let (all, problems) = manifests(&state);
         let engines = std::thread::scope(|s| {
@@ -81,16 +76,15 @@ pub async fn list_engines(app: AppHandle) -> AppResult<EngineList> {
                 .collect();
             handles.into_iter().filter_map(|h| h.join().ok()).collect()
         });
-        EngineList { engines, problems }
+        Ok(EngineList { engines, problems })
     })
     .await
-    .map_err(blocking_err)
 }
 
 /// Re-check one engine ("Test" button).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn test_engine(app: AppHandle, id: String) -> AppResult<Detection> {
-    tauri::async_runtime::spawn_blocking(move || {
+    background(move || {
         let state = app.state::<AppState>();
         let (all, _) = manifests(&state);
         let m = all
@@ -100,24 +94,22 @@ pub async fn test_engine(app: AppHandle, id: String) -> AppResult<Detection> {
         Ok(state.engines.detection(&m, true))
     })
     .await
-    .map_err(blocking_err)?
 }
 
 /// Which engine would run a fence, and is it installed? `None`: not runnable.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn engine_for(app: AppHandle, lang: String) -> AppResult<Option<Choice>> {
-    tauri::async_runtime::spawn_blocking(move || {
+    background(move || {
         let state = app.state::<AppState>();
         let (all, _) = manifests(&state);
-        state.engines.choose(&all, &lang).map(|(_, c)| c)
+        Ok(state.engines.choose(&all, &lang).map(|(_, c)| c))
     })
     .await
-    .map_err(blocking_err)
 }
 
 /// Run one cell. Output streams arrive as `cell-output` events; the full
 /// result is returned and saved to `outputs/<cell-id>.json`.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn run_cell(
     app: AppHandle,
     path: String,
@@ -127,7 +119,7 @@ pub async fn run_cell(
     attrs: Vec<(String, String)>,
     params: Option<Vec<Param>>,
 ) -> AppResult<CellResult> {
-    tauri::async_runtime::spawn_blocking(move || {
+    background(move || {
         let state = app.state::<AppState>();
         let root = state.vault_root()?;
         let loc = locate(&root, &path)?;
@@ -207,7 +199,6 @@ pub async fn run_cell(
         Ok(result)
     })
     .await
-    .map_err(blocking_err)?
 }
 
 /// A notebook parameter as the frontend sends it.
@@ -265,7 +256,7 @@ pub(super) fn missing(cell_id: &str, engine: &str) -> CellResult {
     }
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn interrupt_cell(
     state: State<'_, AppState>,
     path: String,
@@ -276,9 +267,9 @@ pub fn interrupt_cell(
 }
 
 /// Shut a kernel down; the next run starts a fresh one.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn restart_kernel(app: AppHandle, path: String, engine: String) -> AppResult<bool> {
-    tauri::async_runtime::spawn_blocking(move || {
+    background(move || {
         let state = app.state::<AppState>();
         let stopped = state.engines.shutdown_kernel(&kernel_key(&path, &engine));
         let _ = app.emit(
@@ -290,14 +281,13 @@ pub async fn restart_kernel(app: AppHandle, path: String, engine: String) -> App
                 label: String::new(),
             },
         );
-        stopped
+        Ok(stopped)
     })
     .await
-    .map_err(blocking_err)
 }
 
 /// Kernels currently running for a notebook.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn notebook_kernels(state: State<'_, AppState>, path: String) -> Vec<KernelStatus> {
     state
         .engines
@@ -313,7 +303,7 @@ pub fn notebook_kernels(state: State<'_, AppState>, path: String) -> Vec<KernelS
 }
 
 /// Saved outputs of a notebook, keyed by cell id (empty for plain `.md`).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn load_outputs(
     state: State<'_, AppState>,
     path: String,
@@ -326,7 +316,7 @@ pub fn load_outputs(
         .unwrap_or_default())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn clear_output(state: State<'_, AppState>, path: String, cell_id: String) -> AppResult<()> {
     let root = state.vault_root()?;
     if let Some(b) = locate(&root, &path)?.bundle {
