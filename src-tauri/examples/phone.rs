@@ -43,10 +43,6 @@ mod web {
 
     use tansu_lib::mobile::Phone;
 
-    /// What the native shells add to the page.
-    const HOST: &str = r#"<script>window.__host = { platform: "browser", call: (cmd, args) =>
-        fetch("/call/" + cmd, { method: "POST", body: args, headers: { "x-tansu": "1" } }).then((r) => r.text()) };</script>"#;
-
     pub fn answer(phone: &Phone, client: TcpStream) -> io::Result<()> {
         let mut input = BufReader::new(client.try_clone()?);
         let mut line = String::new();
@@ -73,27 +69,29 @@ mod web {
             input.read_exact(&mut body)?;
             let cmd = path.trim_start_matches("/call/");
             if !ours {
-                return send(client, "403 Forbidden", "text/plain", b"");
+                return send(client, "403 Forbidden", "text/plain", "", b"");
             }
             let out = phone.call(cmd, &String::from_utf8_lossy(&body));
-            return send(client, "200 OK", "application/json", out.as_bytes());
+            return send(client, "200 OK", "application/json", "", out.as_bytes());
         }
         let rel = decode(path.trim_start_matches('/'));
         match phone.file(&rel) {
-            Some((bytes, mime)) if rel.is_empty() => {
-                let page = String::from_utf8_lossy(&bytes);
-                let page = page.replacen("<head>", &format!("<head>{HOST}"), 1);
-                send(client, "200 OK", mime, page.as_bytes())
-            }
-            Some((bytes, mime)) => send(client, "200 OK", mime, &bytes),
-            None => send(client, "404 Not Found", "text/plain", b"not found"),
+            Some(f) => send(client, "200 OK", f.mime, f.policy, &f.bytes),
+            None => send(client, "404 Not Found", "text/plain", "", b"not found"),
         }
     }
 
-    fn send(mut to: TcpStream, status: &str, mime: &str, body: &[u8]) -> io::Result<()> {
+    fn send(
+        mut to: TcpStream,
+        status: &str,
+        mime: &str,
+        policy: &str,
+        body: &[u8],
+    ) -> io::Result<()> {
         write!(
             to,
-            "HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Security-Policy: {policy}\r\n\
+             Content-Length: {}\r\nConnection: close\r\n\r\n",
             body.len()
         )?;
         to.write_all(body)

@@ -1,4 +1,9 @@
-// Text helpers for the Phase 0 read-only preview. The real parser lives in Rust (Phase 1).
+// Small text helpers. The notebook parser itself lives in Rust (src-tauri/src/notebook).
+
+/** A random id. `crypto.randomUUID` would do, but the iPhone's web view lacks it here. */
+export function randomId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 /** Split `---` YAML front matter from the body. */
 export function splitFrontMatter(source: string): { front: string; body: string } {

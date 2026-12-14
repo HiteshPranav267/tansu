@@ -3,6 +3,7 @@
 // because Typst and Word can't draw Mermaid's HTML labels).
 
 import wavedrom from "wavedrom";
+import { randomId } from "../text";
 import { parseRelaxedJson } from "../parsers/relaxed-json";
 
 export interface DiagramColors {
@@ -67,7 +68,7 @@ export async function mermaidSvg(src: string, c: DiagramColors, htmlLabels = tru
     });
     mermaidKey = key;
   }
-  const id = `mmd-${crypto.randomUUID().slice(0, 8)}-${seq++}`;
+  const id = `mmd-${randomId().slice(0, 8)}-${seq++}`;
   try {
     return (await mermaid.render(id, src)).svg;
   } catch (e) {

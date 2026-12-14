@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- INTERNET covers every network connection, including the one to your own
+     computer. The app makes no other: see src-tauri/src/sync. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.tansu.notebook">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:extractNativeLibs="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Tansu"
+        android:theme="@style/Tansu">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Lends one file at a time to a viewer the user picked. -->
+        <provider
+            android:name=".VaultFiles"
+            android:authorities="dev.tansu.notebook.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

@@ -13,7 +13,7 @@ import {
   type Theme,
   type VaultTree,
 } from "../api";
-import { isPhone, listen } from "../bridge";
+import { isPhone, listen, setHostTheme } from "../bridge";
 import { NotebookSession } from "./session.svelte";
 import { allFolderPaths } from "../tree";
 import { slugify } from "../render/markdown";
@@ -270,6 +270,7 @@ class AppStore {
   setTheme(theme: Theme, persist = true) {
     this.theme = theme;
     document.documentElement.dataset.theme = theme;
+    setHostTheme(theme);
     if (persist) api.setTheme(theme).catch((e) => (this.error = String(e)));
   }
 

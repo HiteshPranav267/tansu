@@ -1,0 +1,492 @@
+% Tansu for phones and tablets: installation manual.
+% Build: latexmk -pdf tansu-mobile-manual.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.9]{helvet}
+\usepackage{courier}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{textcomp}
+\usepackage[hidelinks,pdftitle={Tansu for phones and tablets: installation manual}]{hyperref}
+
+\newcommand{\version}{0.1.0}
+\newcommand{\ui}[1]{\textbf{#1}}              % something to tap or click
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\then}{\ensuremath{\,\rightarrow\,}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=3pt,topsep=3pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Tansu for phones and tablets}
+\fancyhead[R]{\small Version \version}
+\fancyfoot[C]{\small\thepage}
+\setlength{\headheight}{14pt}
+
+\begin{document}
+
+\begin{titlepage}
+  \vspace*{45mm}
+  {\Huge\bfseries Tansu\par}
+  \vspace{4mm}
+  {\LARGE for phones and tablets\par}
+  \vspace{12mm}
+  {\Large Installation manual\par}
+  \vspace{3mm}
+  {\large Android, iPhone and iPad\par}
+  \vfill
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    App version & \version \\
+    Android & 8 or newer, 64-bit ARM \\
+    iPhone and iPad & iOS or iPadOS 15 or newer \\
+    Needed on the computer & Tansu for Windows, same version \\
+    \bottomrule
+  \end{tabular}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------
+\section{Overview}
+
+Tansu on a phone keeps a full copy of your vault. You can read and search your
+notebooks, write new ones, edit text and code, and review flashcards without
+any connection. When you press \ui{Sync}, the phone and your computer exchange
+what changed, directly over your own Wi-Fi.
+
+\begin{longtable}{@{}L{0.46\linewidth}cc@{}}
+  \toprule
+  & \textbf{Computer} & \textbf{Phone, tablet} \\
+  \midrule
+  \endhead
+  Read, search and edit notebooks & yes & yes \\
+  Tasks, flashcards and graph & yes & yes \\
+  See saved outputs of code cells & yes & yes \\
+  Run code cells & yes & no \\
+  Export, Git history, serial monitor & yes & no \\
+  Set the first password of a workspace & yes & no \\
+  Open a workspace that has a password & yes & yes \\
+  \bottomrule
+\end{longtable}
+
+\subsection{The two files}
+
+Neither app is in a store. You install it from a file:
+
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  \textbf{Device} & \textbf{File} & \textbf{Section} \\
+  \midrule
+  Android & \file{Tansu-\version.apk} & \ref{sec:android} \\
+  iPhone, iPad & \file{Tansu-\version.ipa} & \ref{sec:ios} \\
+  \bottomrule
+\end{tabular}
+
+On the computer that built them, both are in \file{mobile\textbackslash out}
+inside the Tansu source folder. Section~\ref{sec:build} explains how to build
+them.
+
+\subsection{Order of work}
+
+\begin{enumerate}
+  \item Install the app: section~\ref{sec:android} or section~\ref{sec:ios}.
+  \item Turn on phone sync on the computer and pair: section~\ref{sec:pair}.
+  \item Press \ui{Sync}. The first time copies the whole vault.
+\end{enumerate}
+
+% ---------------------------------------------------------------
+\section{Installing on Android}
+\label{sec:android}
+
+\subsection{What you need}
+
+\begin{itemize}
+  \item A phone or tablet with Android 8 or newer and a 64-bit ARM processor.
+        Nearly every phone sold since 2017 has one.
+  \item The file \file{Tansu-\version.apk}.
+\end{itemize}
+
+\subsection{Steps}
+
+\begin{enumerate}
+  \item \textbf{Copy the file to the phone.} Connect the phone by USB, choose
+        \ui{File transfer} on the phone, and copy the \file{.apk} into its
+        \file{Download} folder. Quick Share works as well.
+  \item \textbf{Open the file.} On the phone, open \ui{Files} (\ui{My Files} on
+        Samsung), go to \ui{Downloads} and tap \file{Tansu-\version.apk}.
+  \item \textbf{Allow the installation.} The first time, Android says that this
+        source may not install apps. Tap \ui{Settings}, turn on
+        \ui{Allow from this source}, and go back.
+  \item \textbf{Install.} Tap \ui{Install}. If Play Protect says it doesn't know
+        the app, choose \ui{More details} \then{} \ui{Install anyway}. That
+        warning appears for apps that didn't come from the Play Store.
+  \item \textbf{Open Tansu.} It starts with an empty vault.
+  \item Turn \ui{Allow from this source} off again if you like. Tansu doesn't
+        need it to run.
+\end{enumerate}
+
+The exact words differ a little between phone makers.
+
+\textbf{Samsung phones:} if the switch in step~3 is greyed out, turn off
+\ui{Settings} \then{} \ui{Security and privacy} \then{} \ui{Auto Blocker},
+install Tansu, then turn Auto Blocker on again.
+
+An Android app installed this way does not expire.
+
+% ---------------------------------------------------------------
+\section{Installing on an iPhone or iPad}
+\label{sec:ios}
+
+Apple only lets a device run apps signed for its owner. \textbf{SideStore} is a
+free app that signs Tansu with your own Apple Account and renews that signature.
+You set SideStore up once with a computer; after that the phone does the work
+itself.
+
+\subsection{What you need}
+
+\begin{itemize}
+  \item An iPhone or iPad with iOS or iPadOS 15 or newer and a \textbf{passcode}.
+  \item A Windows PC and a USB cable, for the first installation only.
+  \item An Apple Account. It doesn't have to be the one the device uses.
+  \item Wi-Fi. Mobile data is not enough for SideStore.
+  \item The file \file{Tansu-\version.ipa}.
+\end{itemize}
+
+\subsection{Limits of a free Apple Account}
+\label{sec:limits}
+
+These are Apple's rules, not Tansu's:
+
+\begin{itemize}
+  \item A signature lasts \textbf{7 days}. SideStore renews it, see
+        section~\ref{sec:refresh}.
+  \item Up to \textbf{3} apps installed this way at a time, counting SideStore.
+  \item Up to \textbf{10} different apps per week.
+\end{itemize}
+
+\subsection{Prepare the computer}
+
+\begin{enumerate}
+  \item Install \textbf{iTunes} from Apple,
+        \url{https://www.apple.com/itunes/download/win64}. It contains the
+        driver for the USB connection. If the device isn't found later, try the
+        \textbf{Apple Devices} app from the Microsoft Store.
+  \item Install \textbf{iloader} from \url{https://iloader.app}. Use the
+        \file{.msi} file.
+\end{enumerate}
+
+\subsection{Prepare the device}
+
+\begin{enumerate}
+  \item Install \textbf{LocalDevVPN} from the App Store.
+  \item Open it and tap \ui{Connect}. When iOS asks about VPN configurations,
+        tap \ui{Allow} and enter your passcode.
+\end{enumerate}
+
+SideStore uses this VPN to reach the device it runs on. It must be on whenever
+you install, update or refresh an app with SideStore.
+
+\subsection{Install SideStore}
+
+\begin{enumerate}
+  \item Connect the device by USB. If it asks, tap \ui{Trust} and enter your
+        passcode.
+  \item Open iloader and sign in with your Apple Account. Upper and lower case
+        letters matter.
+  \item Select your device, then \ui{Install SideStore (Stable)}.
+  \item On the device, open \ui{Settings} \then{} \ui{General} \then{}
+        \ui{VPN \& Device Management}. Under \emph{Developer App}, tap your
+        Apple Account, then \ui{Trust}. On iOS~18 and newer the second button is
+        called \ui{Allow \& Restart}.
+  \item On iOS~16 and newer, open \ui{Settings} \then{}
+        \ui{Privacy \& Security}, scroll to the end and turn on
+        \ui{Developer Mode}. The device restarts.
+  \item Open LocalDevVPN and tap \ui{Connect}.
+  \item Open SideStore and sign in with the \textbf{same} Apple Account as in
+        iloader.
+  \item Go to \ui{My Apps} and tap \ui{7 DAYS} next to SideStore. This first
+        refresh finishes the setup. If it asks about a signing certificate, tap
+        \ui{Yes} or \ui{Refresh Now}.
+\end{enumerate}
+
+Do the refresh in the last step before you install anything else.
+
+\subsection{Install Tansu}
+
+\begin{enumerate}
+  \item \textbf{Copy the file to the device}, so that it appears in the
+        \ui{Files} app. For example, put \file{Tansu-\version.ipa} in iCloud
+        Drive or Google Drive on the computer and save it to
+        \ui{On My iPhone} from there.
+  \item Check that Wi-Fi and LocalDevVPN are on.
+  \item In SideStore, open \ui{My Apps} and tap \ui{+} at the top left.
+  \item Choose \file{Tansu-\version.ipa}. Wait until Tansu appears in the list.
+  \item Open Tansu from the Home Screen. It starts with an empty vault.
+\end{enumerate}
+
+\subsection{Keeping it working: the 7-day refresh}
+\label{sec:refresh}
+
+SideStore shows the days left next to each app and refreshes in the background
+when it can. Background refreshing is not reliable on every device, so make it
+a habit:
+
+\begin{enumerate}
+  \item Once a week, on Wi-Fi, connect LocalDevVPN.
+  \item In SideStore, open \ui{My Apps} and tap the number of days next to
+        Tansu and next to SideStore.
+\end{enumerate}
+
+If the time runs out, Tansu doesn't open any more, but your notes are still on
+the device. Refresh it and carry on. \textbf{Don't delete Tansu to fix this};
+deleting an app deletes its data.
+
+% ---------------------------------------------------------------
+\section{Connecting to your computer}
+\label{sec:pair}
+
+You do this once per device.
+
+\subsection{On the computer}
+
+\begin{enumerate}
+  \item Open Tansu with the vault you want on the phone.
+  \item Go to \ui{Settings} \then{} \ui{Phone} and press \ui{Turn on}.
+  \item Windows asks whether Tansu may communicate on networks. Allow
+        \textbf{private networks}. Leave public networks off.
+  \item Press \ui{Pair a phone}. Tansu shows an \textbf{address} and a
+        \textbf{code}.
+\end{enumerate}
+
+The code works once and for five minutes. After five wrong tries you need a new
+one.
+
+\subsection{On the phone}
+
+\begin{enumerate}
+  \item Join the same Wi-Fi as the computer. The phone's own hotspot works too,
+        with the computer connected to it.
+  \item In Tansu, open \ui{Settings}. Under \emph{Sync}, type the address and
+        the code, then tap \ui{Pair}.
+  \item On an iPhone or iPad, iOS asks whether Tansu may find devices on your
+        local network. Tap \ui{Allow}. If pairing failed while that question was
+        open, tap \ui{Pair} again.
+  \item Tap \ui{Sync}. The first time can take a few minutes for a large vault.
+        If it is interrupted, sync again and it goes on from there.
+\end{enumerate}
+
+% ---------------------------------------------------------------
+\section{Syncing day to day}
+
+Nothing is copied by itself. Open Tansu on the computer, then tap \ui{Sync} on
+the phone.
+
+\begin{longtable}{@{}L{0.36\linewidth}L{0.58\linewidth}@{}}
+  \toprule
+  \textbf{What happened} & \textbf{What sync does} \\
+  \midrule
+  \endhead
+  Changed on one side & Copies it to the other side. \\
+  Changed on both sides & Keeps both. The computer's version keeps its name;
+    yours is saved as \emph{Name (phone 2026-12-14)}, with the date of the sync. \\
+  Deleted on one side & Moves it to \file{.tansu/trash} in the vault on the other
+    side. \\
+  More than half of the notes deleted & Asks you before it goes on. \\
+  Flashcards reviewed on both & Joins both review histories. \\
+  Workspace with a password, locked & Copies it in its encrypted form. \\
+  Workspace with a password, open & Leaves it out until it is locked on both
+    sides. \\
+  \bottomrule
+\end{longtable}
+
+% ---------------------------------------------------------------
+\section{Updating}
+
+Sync before you update. Update the computer and the phone together, so that both
+have the same version.
+
+\begin{description}[style=nextline]
+  \item[Android] Copy the new \file{.apk} to the phone and open it, as in
+    section~\ref{sec:android}. It replaces the old version and keeps your notes.
+  \item[iPhone and iPad] In SideStore, open \ui{My Apps}, tap \ui{+} and choose
+    the new \file{.ipa}. Use the same Apple Account as before. It replaces the
+    old version and keeps your notes.
+\end{description}
+
+Don't uninstall the old version first.
+
+% ---------------------------------------------------------------
+\section{Removing}
+
+\begin{enumerate}
+  \item Tap \ui{Sync} one last time. The vault on the phone is deleted together
+        with the app, and it is in no cloud backup.
+  \item On the computer, go to \ui{Settings} \then{} \ui{Phone} and press
+        \ui{Remove} next to the device. Do this at once if a phone is lost: it
+        can no longer sync after that.
+  \item Uninstall Tansu like any other app.
+\end{enumerate}
+
+% ---------------------------------------------------------------
+\section{Troubleshooting}
+
+\subsection{Pairing and syncing}
+
+\begin{longtable}{@{}L{0.36\linewidth}L{0.58\linewidth}@{}}
+  \toprule
+  \textbf{Message or problem} & \textbf{What to do} \\
+  \midrule
+  \endhead
+  ``can't reach the computer'' &
+    Check that Tansu is open on the computer, that phone sync is on, and that
+    both are on the same network. Compare the address in \ui{Settings} \then{}
+    \ui{Phone} on the computer with the one on the phone: routers hand out new
+    addresses now and then. On the phone, tap the address in \ui{Settings} to
+    change it. \\
+  Still can't reach it &
+    In Windows, open \emph{Allow an app through Windows Firewall} and check
+    that Tansu is ticked for private networks. Also set the Wi-Fi network itself
+    to \emph{Private} in the Windows network settings. \\
+  Not reachable on campus or guest Wi-Fi &
+    Such networks often keep devices apart. Use the phone's hotspot. \\
+  iPhone never asked about the local network &
+    Open \ui{Settings} \then{} \ui{Privacy \& Security} \then{}
+    \ui{Local Network} and turn on Tansu. \\
+  ``the code is wrong or has expired'' &
+    Press \ui{New code} on the computer. \\
+  ``the computer doesn't know this phone'' &
+    The phone was removed on the computer. Tap \ui{Forget} on the phone and pair
+    again. Your notes stay. \\
+  ``the computer has another vault open'' &
+    Open the vault you paired with on the computer. \\
+  ``a different version of the app'' &
+    Install the same version on both. \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Android}
+
+\begin{longtable}{@{}L{0.36\linewidth}L{0.58\linewidth}@{}}
+  \toprule
+  \textbf{Problem} & \textbf{What to do} \\
+  \midrule
+  \endhead
+  ``App not installed'' during an update &
+    The new file was signed with another key. Sync, uninstall Tansu, install the
+    new file and pair again. Section~\ref{sec:key} tells how to avoid this. \\
+  ``App not installed'' the first time &
+    The phone has a 32-bit processor or an Android older than 8, or the file
+    wasn't copied completely. \\
+  Blank page when Tansu opens &
+    Update \emph{Android System WebView} and \emph{Chrome} in the Play Store. \\
+  \ui{Open PDF} does nothing useful &
+    Install an app that shows PDFs. \\
+  \bottomrule
+\end{longtable}
+
+\subsection{iPhone, iPad and SideStore}
+
+\begin{longtable}{@{}L{0.36\linewidth}L{0.58\linewidth}@{}}
+  \toprule
+  \textbf{Problem} & \textbf{What to do} \\
+  \midrule
+  \endhead
+  iloader doesn't list the device &
+    Unlock the device and tap \ui{Trust}. Open iTunes once. If it still doesn't
+    appear, use the Apple Devices app instead of iTunes. \\
+  ``No Wi-Fi or VPN connection'' &
+    Connect both Wi-Fi and LocalDevVPN, turn off DNS blockers and other VPNs,
+    then restart SideStore. \\
+  Pairing file missing, expired or not valid &
+    This can happen after an iOS update. Connect by USB. In iloader, click
+    \ui{Delete Stored Pairing}, select the device and tap \ui{Trust} on it, then
+    \ui{Manage Pairing File} and \ui{Place} next to SideStore. \\
+  Signing in to SideStore fails &
+    Try again later, or choose another server under \emph{Anisette Servers} in
+    SideStore's settings. \\
+  Tansu ``is no longer available'' &
+    The 7 days are over. Refresh it, see section~\ref{sec:refresh}. \\
+  Too many apps &
+    See section~\ref{sec:limits}. Remove another app installed with SideStore. \\
+  \bottomrule
+\end{longtable}
+
+SideStore changes from time to time. If its buttons look different, its own
+instructions apply: \url{https://docs.sidestore.io}.
+
+% ---------------------------------------------------------------
+\section{Building the files yourself}
+\label{sec:build}
+
+Both files are built on Windows; no Mac is needed. You need the Tansu source
+folder, Node.js and Rust. Open PowerShell in the source folder.
+
+Once, download the build tools (about 1.1~GB). They go into
+\file{tansu-tools} in your user folder:
+
+\begin{verbatim}
+powershell -ExecutionPolicy Bypass -File mobile\setup-tools.ps1
+\end{verbatim}
+
+This includes parts of Google's Android SDK; running the script means you accept
+its licence (\url{https://developer.android.com/studio/terms}).
+
+Then, for every new version:
+
+\begin{verbatim}
+npm install
+powershell -ExecutionPolicy Bypass -File mobile\build-android.ps1
+powershell -ExecutionPolicy Bypass -File mobile\build-ios.ps1
+\end{verbatim}
+
+The finished files are in \file{mobile\textbackslash out}.
+
+\subsection{The Android signing key}
+\label{sec:key}
+
+The first Android build makes a signing key in \file{.tansu} in your user
+folder: \file{android.jks} and \file{android-password.txt}. Android accepts an
+update only if it was signed with the same key as the installed app.
+
+\begin{itemize}
+  \item \textbf{Keep a copy} of both files somewhere safe, for example on a USB
+        stick.
+  \item Don't share them and don't put them in the repository.
+\end{itemize}
+
+The \file{.ipa} needs no key: SideStore signs it with your Apple Account.
+
+% ---------------------------------------------------------------
+\section{Reference}
+
+\begin{longtable}{@{}L{0.32\linewidth}L{0.62\linewidth}@{}}
+  \toprule
+  \endhead
+  App identifier & \file{dev.tansu.notebook} (SideStore adds your team's
+    identifier) \\
+  Permission on Android & Network access, used only to reach your computer \\
+  Permissions on iOS & Local network, asked when you first pair \\
+  Network & TCP port 47826 on the computer; local network addresses only \\
+  Encryption & XChaCha20-Poly1305, with a separate key for each paired device
+    and each connection \\
+  Where the notes are & The app's private storage. Not included in iCloud or
+    Google backups \\
+  Accounts, tracking, internet & None \\
+  \bottomrule
+\end{longtable}
+
+\end{document}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from "../../bridge";
   // Code made by a cell (a C header, Verilog…): look, copy, or save it in the
   // notebook's outputs/ folder. Nothing is written until you press Save.
   import { api } from "../../api";
@@ -21,7 +22,7 @@
   }
   const copy = (text: string) =>
     act(async () => {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       return "Copied";
     });
   const save = () =>

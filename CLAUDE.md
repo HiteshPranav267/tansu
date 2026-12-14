@@ -5,22 +5,22 @@ It is used for MSc coursework, internship work logs and weekly reports for a man
 coding notes, and electrical / digital-design study. Think "Jupyter + Obsidian, styled
 with calm Japanese minimalism and engineering precision" — and open to any engineering tool through engine plugins. No accounts, no server, no cloud, no telemetry.
 
-The full product spec lives in `docs/SPEC.md` — read it before starting any phase.
+The full product spec lives in `docs/SPEC.md` — read it before starting a new feature.
 This file holds the rules that apply to every session.
 
 ## About the owner (how to work with him)
 - Comfortable with Python and C++; **new to Rust and Svelte**, so when you introduce a
   Rust/Svelte concept for the first time, add a short plain-English comment or explain it
   in your summary. Prefer simple, readable code over clever code.
-- Work **phase by phase** (see `docs/SPEC.md` → Build phases). Finish a phase so it
-  actually runs, summarise what was built and how to try it, then stop and wait.
+- Work **one feature at a time** (see `docs/SPEC.md` → Build plan). Finish it so it
+  actually runs, then summarise what was built and how to try it.
 - Keep summaries concise; tables are welcome.
 
 ## Environment
 - OS: **Windows 11** (PowerShell). Rust toolchain is already installed (`~/.cargo`, `~/.rustup`).
-- Before Phase 0, check and report versions of: `rustc`, `cargo`, `node`, `npm`,
+- On a new machine, check and report versions of: `rustc`, `cargo`, `node`, `npm`,
   WebView2 runtime. Install the Tauri CLI via npm (`@tauri-apps/cli`) inside the repo.
-- Optional engines used by later phases (detect at runtime, never hard-require):
+- Optional engines used by some cells (detect at runtime, never hard-require):
   `python` + `ipykernel`/`jupyter`, `iverilog`/`vvp`, `verilator`, `octave`, `tclsh`,
   `g++`, `ngspice`, `yosys`, `netlistsvg`, Python packages (`sympy`, `scipy`, `python-control`, `schemdraw`, `pandapower`, `pyvisa`), PlatformIO, `kicad-cli`, `tshark`, `typst`, `pandoc`. If one is missing, the related cell type shows a friendly
   "engine not found — install X" message instead of crashing.
@@ -29,7 +29,7 @@ This file holds the rules that apply to every session.
 - App source (this repo): `C:\Users\Hitesh\Documents\projects\tansu`
 - The user's real notes vault: `C:\Users\Hitesh\Documents\Tansu Vault` (MSc / Internship / Personal)
 - **Never read from or write to the real vault during development or tests.** Use the
-  sample vault at `dev-vault/` inside this repo (create it in Phase 0 with example notebooks).
+  sample vault at `dev-vault/` inside this repo.
   The app picks its vault from settings; the dev build defaults to `dev-vault/`.
 
 ## Stack
@@ -106,17 +106,18 @@ All colours as CSS variables in `src/styles/tokens.css`; never hard-code colours
 
 ## Code quality
 - `cargo fmt`, `cargo clippy -- -D warnings`, `npm run check` (svelte-check) and the tests must
-  pass before you say a phase is done.
+  pass before you say something is done. Check the phone build as well:
+  `cargo clippy --all-targets --no-default-features --target-dir target/phone -- -D warnings`, and the tests the same way.
 - Unit-test the `.tansu` parser/serializer with round-trip tests (parse → serialize → identical text),
   the SRS scheduler, and the search indexer.
 - Small, focused modules; no file over ~400 lines without a reason.
-- Commit at the end of each phase with a clear message (git is initialised in Phase 0).
+- Commit each finished piece of work with a clear message.
   Ask before any destructive git operation.
 
 ## Don'ts
 - No network calls at runtime except ones the user explicitly triggers (e.g. future AI features).
 - No telemetry, analytics, or crash reporting services.
-- Don't invent features outside `docs/SPEC.md` without asking; suggest them in the phase summary instead.
+- Don't invent features outside `docs/SPEC.md` without asking; suggest them in your summary instead.
 
 ## Brand
 - Name: **Tansu (箪笥)**, the traditional Japanese chest of drawers: a place for everything, calm through order.
@@ -129,5 +130,5 @@ All colours as CSS variables in `src/styles/tokens.css`; never hard-code colours
 ## README
 - `README.md` is written in a calm, minimal voice: keep that tone. Header art is
   `brand/banner.svg` (animated falling petals) and section dividers use `brand/divider.svg`.
-- After each phase, tick the matching Roadmap item in the README and, once the UI exists,
-  replace the screenshot placeholder with real screenshots/GIFs (saved in `docs/media/`).
+- When a milestone is finished, tick the matching Roadmap item in the README and keep the
+  screenshots in `docs/media/` up to date.

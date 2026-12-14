@@ -5,6 +5,7 @@
 
 import type { EditorView } from "@codemirror/view";
 import { vaultUrl } from "../bridge";
+import { randomId } from "../text";
 import { api } from "../api";
 import type { Cell, Document, FrontInfo, NotebookMeta, OpenedNotebook } from "../notebook/types";
 import { assetMarkdown, newCellId, starterFor } from "../notebook/kinds";
@@ -22,7 +23,7 @@ export type SaveState = "saved" | "edited" | "saving" | "error";
 const AUTOSAVE_MS = 800;
 
 function uid(): string {
-  return crypto.randomUUID();
+  return randomId();
 }
 
 export class NotebookSession {

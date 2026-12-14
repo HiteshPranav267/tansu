@@ -49,6 +49,11 @@ code, outputs, images and data together, on your own disk, in plain files you ow
 | **Keep**     | Every earlier version with a word-by-word diff, workspaces locked with a password, and Jupyter notebooks in and out                |
 | **Find**     | Instant full-text search, `[[links]]`, backlinks and a command palette (`Ctrl K`)                                             |
 
+**On the phone too**
+
+An app for Android, iPhone and iPad keeps a full copy of your vault: read, write and review anywhere, without a
+connection. Press Sync and it trades changes with your computer over your own Wi-Fi, encrypted, with nothing in between.
+
 **Quiet by design**
 
 - **Local-first.** No account, no server, no telemetry. Your notes never leave your machine unless you move them.
@@ -73,6 +78,11 @@ code, outputs, images and data together, on your own disk, in plain files you ow
   <img src="docs/media/graph-blueprint.png" width="100%" alt="The graph view: each folder is drawn as a chip, its notebooks as pins, and the links between them as circuit board traces">
 </p>
 <p align="center"><sub>The graph: folders are chips, notebooks are pins, links are traces.</sub></p>
+
+<p align="center">
+  <img src="docs/media/phone-washi.png" width="100%" alt="The phone app: the list of notebooks, a code cell with its saved plot, and the review page with cards due">
+</p>
+<p align="center"><sub>On the phone: the same notebooks, with outputs saved on the computer.</sub></p>
 
 <p align="center"><img src="brand/divider.svg" width="60%" alt=""></p>
 
@@ -120,6 +130,15 @@ npm run tauri dev      # run in development
 npm run tauri build    # build an installer
 ```
 
+**Phone apps** are built on Windows too, no Mac needed, and installed from a file. The
+[manual](docs/manual/tansu-mobile-manual.tex) covers Android and iPhone, from the first install to the first sync.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File mobile\setup-tools.ps1     # once: about 1.1 GB of build tools
+powershell -ExecutionPolicy Bypass -File mobile\build-android.ps1   # mobile\out\Tansu-<version>.apk
+powershell -ExecutionPolicy Bypass -File mobile\build-ios.ps1       # mobile\out\Tansu-<version>.ipa
+```
+
 **Optional engines** (Tansu detects them; each one unlocks a cell type):
 Python + `ipykernel` · Icarus Verilog / Verilator · `g++` · GNU Octave · `tclsh` · `ngspice` · `typst` · `pandoc` · `git` (version history)
 
@@ -134,6 +153,7 @@ Python + `ipykernel` · Icarus Verilog / Verilator · `g++` · GNU Octave · `tc
 | Interface | Svelte 5 + TypeScript, CodeMirror 6                                                |
 | Rendering | markdown-it, KaTeX, Mermaid, WaveDrom                                              |
 | Export    | Typst (PDF), pandoc (DOCX), HTML                                                   |
+| Phones    | The same core and pages in a small native shell, Objective-C on iOS, Java on Android |
 
 See [`docs/SPEC.md`](docs/SPEC.md) for the full design.
 

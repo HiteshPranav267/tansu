@@ -16,6 +16,8 @@ mod commands;
 mod crypto;
 mod engines;
 mod error;
+#[cfg(not(feature = "desktop"))]
+pub mod ffi;
 mod fsutil;
 mod history;
 mod host;

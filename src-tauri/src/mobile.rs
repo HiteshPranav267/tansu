@@ -21,12 +21,36 @@ use crate::error::{AppError, AppResult};
 use crate::host::{AppHandle, Manager};
 use crate::locking;
 use crate::state::AppState;
+use crate::vault::resolve_in_vault;
 use crate::{protocol, services};
 
 include!(concat!(env!("OUT_DIR"), "/pages.rs"));
 
+/// How the page reaches the native shell around it.
+#[cfg(target_os = "ios")]
+const HOST: &[u8] = include_bytes!("../../mobile/host/ios.js");
+#[cfg(target_os = "android")]
+const HOST: &[u8] = include_bytes!("../../mobile/host/android.js");
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
+const HOST: &[u8] = include_bytes!("../../mobile/host/browser.js");
+
+/// What a page may load: only the app's own files. The computer app has the
+/// same rule in `tauri.conf.json`.
+const PAGE_POLICY: &str = "default-src 'self'; img-src 'self' data: blob:; \
+    style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'";
+/// Notes are never code: an SVG or HTML file in the vault can't run scripts.
+const VAULT_POLICY: &str = "script-src 'none'; object-src 'none'";
+
 pub struct Phone {
     app: AppHandle,
+}
+
+/// What the web view gets for an address.
+pub struct File {
+    pub bytes: Vec<u8>,
+    pub mime: &'static str,
+    /// `Content-Security-Policy`
+    pub policy: &'static str,
 }
 
 /// One argument of a command. Rust finds out which type is wanted from the
@@ -212,13 +236,41 @@ impl Phone {
 
     /// A page of the app, or a vault file under `vault/`. `path` is already
     /// percent-decoded and has no leading `/`.
-    pub fn file(&self, path: &str) -> Option<(Vec<u8>, &'static str)> {
+    pub fn file(&self, path: &str) -> Option<File> {
         if let Some(rel) = path.strip_prefix("vault/") {
-            return protocol::read(&self.app.state::<AppState>(), rel).ok();
+            let (bytes, mime) = protocol::read(&self.app.state::<AppState>(), rel).ok()?;
+            return Some(File {
+                bytes,
+                mime,
+                policy: VAULT_POLICY,
+            });
         }
         let path = if path.is_empty() { "index.html" } else { path };
-        let i = PAGES.binary_search_by(|(p, _)| (*p).cmp(path)).ok()?;
-        Some((PAGES[i].1.to_vec(), page_mime(path)))
+        let bytes = if path == "host.js" {
+            HOST.to_vec()
+        } else {
+            let i = PAGES.binary_search_by(|(p, _)| (*p).cmp(path)).ok()?;
+            PAGES[i].1.to_vec()
+        };
+        let bytes = if path == "index.html" {
+            // First in the page, so `window.__host` is there before the app runs.
+            String::from_utf8_lossy(&bytes)
+                .replacen("<head>", r#"<head><script src="/host.js"></script>"#, 1)
+                .into_bytes()
+        } else {
+            bytes
+        };
+        Some(File {
+            bytes,
+            mime: page_mime(path),
+            policy: PAGE_POLICY,
+        })
+    }
+
+    /// Where a vault file is on the device, to open it in another app.
+    pub fn path(&self, rel: &str) -> Option<PathBuf> {
+        let root = self.app.state::<AppState>().vault_root().ok()?;
+        resolve_in_vault(&root, rel).ok().filter(|p| p.is_file())
     }
 }
 

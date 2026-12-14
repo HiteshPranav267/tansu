@@ -313,10 +313,10 @@ Export dialog with live PDF preview; empty state = blank drawing sheet with "Ope
 **Avoid:** gradients, glassmorphism, emoji icons, bubbly rounded cards, default component-library styling.
 All text meets WCAG AA contrast.
 
-## 7. Build phases
-Each phase must end with a running app, passing checks, and a commit.
+## 7. Build plan
+Each milestone ends with a running app, passing checks, and a commit.
 
-| Phase | Deliverable |
+| Milestone | Deliverable |
 |---|---|
 | 0 | Check environment. Scaffold Tauri 2 + Svelte 5 + TS. Git init + `.gitignore`. Theme tokens, fonts, app shell (rail, sidebar, top bar, status bar, empty state). Create `dev-vault/` with 3 sample notebooks. Open a vault and show the tree. |
 | 1 | `.tansu` parser/serializer with round-trip tests. Open/edit/save text cells in CodeMirror with live preview: Markdown, KaTeX (numbered), callouts, highlighted code (not runnable yet). Paste/drag images into `assets/`. Autosave + snapshots. Title block. |
@@ -329,27 +329,36 @@ Each phase must end with a running app, passing checks, and a commit.
 | 8 | Lab & hardware: serial monitor with live plot, build & flash, scope/logic capture import with cursors, Touchstone + Smith chart, KiCad preview, 3D model viewer, pcap viewer. |
 | 9 | Domain toolkits: register map editor, number format converter, FSM designer, synthesis/timing report viewer, netlist schematic, filter designer, comms plots, converter/phasor/per-unit/load-flow/machine/battery calculators, device curves, instrument control (SCPI), quick PCB tools. |
 | 10 | `.ipynb` import/export, vault git history with diffs, graph view, workspace encryption, theme polish, installer build (`tauri build` → `.msi`). |
-| 11 | **Mobile companion (iOS + Android) + local sync** (starts only after phase 10 is done), see 7a. |
+| 11 | **Mobile companion (iOS + Android) + local sync**, see 7a. |
 
-## 7a. Mobile companion and local sync (phase 11)
-- **App:** Tauri 2 iOS and Android targets built from the same codebase (shared Svelte UI and Rust `.tansu` parser),
-  with a phone layout and a tablet layout. Native installed apps, not web apps.
+## 7a. Mobile companion and local sync
+- **App:** the same Svelte pages and Rust core as the computer app, with a phone layout (one column, tabs) and a
+  tablet layout. The core is built without the `desktop` feature (no Tauri, no engines, no git), and a small native
+  shell shows the pages in the system's web view: `mobile/ios` (Objective-C) and `mobile/android` (Java). Native
+  installed apps, not web apps.
 - **Install:** iOS is sideloaded with **SideStore** (free Apple ID, 7-day refresh). Android installs a signed `.apk`
-  directly, with no refresh. No app stores.
-- **Build (iOS):** no Mac available, so a GitHub Actions macOS runner produces an unsigned `.ipa` as a build artifact;
-  SideStore re-signs it on install.
-- **Build (Android):** a GitHub Actions Linux runner produces the `.apk` (arm64); it can also be built on Windows if
-  the JDK, Android SDK and NDK are installed. Every build uses the same signing key so updates install over the old
-  version. The key stays in GitHub secrets, never in the repo.
-- **Vault on the device:** kept in the app's private storage on both platforms.
+  directly, with no refresh. No app stores. The manual is `docs/manual/tansu-mobile-manual.tex`.
+- **Build:** on Windows, without a Mac and without a build service: `mobile/setup-tools.ps1` once, then
+  `mobile/build-android.ps1` and `mobile/build-ios.ps1`. The `.ipa` carries no Apple signature; SideStore adds one.
+  Every `.apk` uses the same signing key so updates install over the old version. The key is kept in the user's own
+  folder, never in the repo.
+- **Vault on the device:** kept in the app's private storage on both platforms, and out of cloud backups.
 - **Offline first:** each device keeps a full copy of the vault and works with no network at all.
-  Read notebooks, create notebooks, edit text/markdown cells, view saved outputs. Runnable cells
+  Read notebooks, create notebooks, edit cells, review flashcards, view saved outputs. Runnable cells
   show their last saved output with a "run on laptop" note (desktop engines don't run on mobile).
-- **Sync:** peer-to-peer over the local network only (same Wi-Fi or phone hotspot; no internet, no cloud).
-  The desktop app hosts the sync endpoint while open; the phone triggers sync manually. One-time pairing
-  with a code; traffic authenticated with the paired key. Per-file hash manifest with last-synced state:
-  changed on one side → copy across; changed on both → keep both (conflict copy), never overwrite.
-  The laptop vault is the master. SQLite/tantivy caches are rebuilt locally on each device, never synced.
+- **Sync:** peer-to-peer over the local network only (same Wi-Fi or phone hotspot; no internet, no cloud), off until
+  turned on in the computer's settings. The desktop app hosts the sync endpoint while open; the phone triggers sync
+  manually. One-time pairing with a short-lived code; after that every connection is authenticated and encrypted
+  with the paired key.
+  - A per-file hash manifest with the last synced state decides: changed on one side → copy across; changed on both →
+    keep both. The computer's version keeps the name; the phone's becomes `<name> (phone YYYY-MM-DD)`.
+  - Review history is joined, not replaced.
+  - A file deleted on one side moves to `.tansu/trash/<date>/` on the other. If more than half of one side would go,
+    the phone asks first.
+  - Workspaces with a password travel only in their encrypted form, and are left out while they are open. The first
+    password is set on the computer.
+  - Engine definitions never come from a phone. Outputs and vault settings come from the computer.
+  - SQLite/tantivy caches are rebuilt locally on each device, never synced.
 
 ## 8. Non-goals
 Multi-user, cloud sync service, real-time collaboration, handwriting/tablet input.

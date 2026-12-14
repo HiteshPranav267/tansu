@@ -9,6 +9,11 @@ interface Host {
   platform: "ios" | "android" | "browser";
   /** JSON in, JSON out: `{"ok": …}` or `{"err": "…"}`. */
   call(cmd: string, args: string): Promise<string>;
+  /** Match the system bars to the app. */
+  theme?(name: string): void;
+  /** Show a vault file in the system's own viewer. */
+  open?(file: string): void;
+  copy?(text: string): Promise<unknown>;
 }
 
 const host = (globalThis as { __host?: Host }).__host;
@@ -41,6 +46,16 @@ export function sendBytes(notebook: string, filename: string, bytes: Uint8Array)
 /** The address of a vault file, for `<img>` and friends. */
 export function vaultUrl(rel: string): string {
   return host ? `/vault/${rel.split("/").map(encodeURIComponent).join("/")}` : core.convertFileSrc(rel, "vault");
+}
+
+export const setHostTheme = (name: string) => host?.theme?.(name);
+/** Open a `vaultUrl` in the system's viewer; null where the page can show it. */
+export const openOutside = host?.open
+  ? (url: string) => host.open!(decodeURIComponent(url.split(/[?#]/)[0]).replace("/vault/", ""))
+  : null;
+
+export async function copyText(text: string): Promise<void> {
+  await (host?.copy ? host.copy(text) : navigator.clipboard.writeText(text));
 }
 
 type Handler = (payload: unknown) => void;

@@ -262,7 +262,7 @@ fn prepare_adds_params_and_wraps() {
 }
 
 #[test]
-fn phase5_manifests_present() {
+fn analysis_manifests_present() {
     let (all, problems) = load_all(None);
     assert!(problems.is_empty(), "{problems:?}");
     for id in [
