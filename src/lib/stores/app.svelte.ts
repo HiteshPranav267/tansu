@@ -10,6 +10,7 @@ import {
   type KernelStatus,
   type NoteSummary,
   type Output,
+  type Side,
   type Theme,
   type VaultTree,
 } from "../api";
@@ -32,6 +33,12 @@ export interface MenuItem {
   label: string;
   run: () => void | Promise<void>;
 }
+/** A passing message, with at most one thing to do about it. */
+export interface Notice {
+  text: string;
+  action?: string;
+  run?: () => void | Promise<void>;
+}
 export type Menu = { x: number; y: number; items: MenuItem[] };
 
 class AppStore {
@@ -39,6 +46,7 @@ class AppStore {
   tree = $state<VaultTree | null>(null);
   loading = $state(true);
   error = $state<string | null>(null);
+  notice = $state<Notice | null>(null);
 
   railView = $state<RailView>("vault");
   /** The review bench fills the main area instead of the notebook. */
@@ -53,6 +61,8 @@ class AppStore {
   paletteOpen = $state(false);
   focusMode = $state(false);
   theme = $state<Theme>("light");
+  toolbarSide = $state<Side>("top");
+  toolbarHidden = $state(false);
   dialog = $state<Dialog | null>(null);
   menu = $state<Menu | null>(null);
   /** The "new notebook" template picker, open for this folder. */
@@ -82,6 +92,8 @@ class AppStore {
     try {
       this.info = await api.getAppInfo();
       this.setTheme(this.info.theme, false);
+      this.toolbarSide = this.info.toolbarSide;
+      this.toolbarHidden = this.info.toolbarHidden;
       if (this.info.vaultPath) this.applyTree(await api.getVaultTree());
     } catch (e) {
       this.error = String(e);
@@ -272,6 +284,26 @@ class AppStore {
     document.documentElement.dataset.theme = theme;
     setHostTheme(theme);
     if (persist) api.setTheme(theme).catch((e) => (this.error = String(e)));
+  }
+
+  setToolbar(side: Side | null) {
+    if (side) this.toolbarSide = side;
+    this.toolbarHidden = side === null;
+    api.setToolbar(this.toolbarSide, this.toolbarHidden).catch((e) => (this.error = String(e)));
+  }
+
+  async setQuitOnClose(on: boolean) {
+    try {
+      await api.setQuitOnClose(on);
+      if (this.info) this.info.quitOnClose = on;
+    } catch (e) {
+      this.error = String(e);
+    }
+  }
+
+  /** A window is open over the notebook, so its keys must not act. */
+  get windowOpen(): boolean {
+    return !!(this.dialog || this.templateFolder || this.exportReq || this.historyOpen || this.quickTool);
   }
 
   showRail(view: RailView) {

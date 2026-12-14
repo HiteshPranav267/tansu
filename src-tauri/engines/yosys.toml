@@ -6,6 +6,6 @@ command      = "yosys -q -s {file}"
 file_ext     = ".ys"
 cwd          = "notebook"
 detect       = "yosys -V"
-install_hint = "Install Yosys (OSS CAD Suite) and add it to PATH."
+install_hint = "In an MSYS2 terminal: pacman -S mingw-w64-ucrt-x86_64-yosys. Or install the OSS CAD Suite and add it to PATH."
 timeout_s    = 300
 outputs      = [{ type = "log" }, { type = "image", glob = "{out}/*.svg" }]

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.1.0-BC002D?style=flat-square">
+  <img alt="version" src="https://img.shields.io/badge/version-0.1.1-BC002D?style=flat-square">
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20iOS-1C1C1C?style=flat-square">
   <img alt="built with" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-8C8580?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-E5DED6?style=flat-square&labelColor=8C8580">
@@ -126,7 +126,7 @@ npm install
 npm run tauri build
 ```
 
-The installers are written to `src-tauri/target/release/bundle/`: run `nsis/Tansu_0.1.0_x64-setup.exe` (or the `.msi`
+The installers are written to `src-tauri/target/release/bundle/`: run `nsis/Tansu_0.1.1_x64-setup.exe` (or the `.msi`
 next to it) and open Tansu from the Start menu. Windows SmartScreen may warn about an unsigned app: choose
 **More info, then Run anyway**. After that Tansu needs no terminal and no Node.
 

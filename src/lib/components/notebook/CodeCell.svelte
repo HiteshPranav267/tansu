@@ -129,7 +129,7 @@
     <div class="missing" role="note">
       <p><span class="label">Engine not found</span> {engine.name} is not installed.</p>
       {#if engine.installHint}<p class="hint">{engine.installHint}</p>{/if}
-      <p class="hint">Then open Settings → Engines and press Test.</p>
+      <p class="hint">Then open Settings → Engines and press Check again.</p>
     </div>
   {:else if outputs.length}
     <OutputArea {outputs} resolve={session.resolveAsset} notebook={session.path} asLog={engine?.log ?? false} />

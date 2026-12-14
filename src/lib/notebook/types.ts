@@ -17,6 +17,12 @@ export type Cell =
       raw?: RawFence | null;
     };
 
+/** A cell on screen. `uid` is a stable key for the page only, never saved. */
+export interface CellEntry {
+  uid: string;
+  cell: Cell;
+}
+
 export interface Document {
   bom: boolean;
   crlf: boolean;

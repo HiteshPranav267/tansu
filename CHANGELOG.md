@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.1
+
+**Editing**
+- Undo and redo for the whole notebook (`Ctrl Z`, `Ctrl Y`): typing, and adding, deleting, moving or changing cells.
+- Cut, copy, paste and duplicate cells. `Esc` leaves the editor; then the arrow keys walk through the cells, `Enter`
+  edits, `Del` deletes, `Ctrl C` / `X` / `V` / `D` copy, cut, paste and duplicate, and `Alt ↑` / `↓` move the cell.
+- A toolbar with undo, cell, text and calculator buttons. Drag its grip to any side of the notebook, or hide it.
+- Delete notebooks and folders, from the sidebar or with `Del`. They go to the vault's trash, and
+  **Restore deleted…** puts them back.
+
+**Window and engines**
+- Closing the window keeps Tansu among the hidden icons next to the clock; Settings can make it quit instead. Starting
+  Tansu again shows the window that is already open.
+- **Check again** in Settings → Engines finds tools installed while Tansu is open, and tools that don't add themselves
+  to PATH (KiCad, Octave, Wireshark, Vivado and others). Make cells work with MSYS2's `mingw32-make`.
+
+**Fixed**
+- The close button did nothing.
+- Moving a cell past another one sometimes took two clicks, and moving or deleting code cells could leave an empty
+  text cell behind.
+
 ## 0.1.0
 
 The first version.

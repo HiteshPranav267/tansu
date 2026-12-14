@@ -7,16 +7,12 @@ import type { EditorView } from "@codemirror/view";
 import { vaultUrl } from "../bridge";
 import { randomId } from "../text";
 import { api } from "../api";
-import type { Cell, Document, FrontInfo, NotebookMeta, OpenedNotebook } from "../notebook/types";
-import { assetMarkdown, newCellId, starterFor } from "../notebook/kinds";
-import { insertAtCursor } from "../editor/create";
+import type { Cell, CellEntry, Document, FrontInfo, NotebookMeta, OpenedNotebook } from "../notebook/types";
+import { newCellId, starterFor } from "../notebook/kinds";
+import { copyOf, firstChange, isGlue, neighbour, tidy } from "../notebook/cells";
+import { UndoStack } from "../notebook/undo";
 import { Runs } from "./runs.svelte";
 import { Params } from "./params.svelte";
-
-export interface CellEntry {
-  uid: string; // stable key for the UI only, never saved
-  cell: Cell;
-}
 
 export type SaveState = "saved" | "edited" | "saving" | "error";
 
@@ -45,11 +41,20 @@ export class NotebookSession {
   savePulse = $state(0);
   conflict = $state(false);
 
+  /** The cell being edited. */
   activeUid = $state<string | null>(null);
+  /** The cell that the toolbar and the cell keys act on. It stays after leaving the editor. */
+  selectedUid = $state<string | null>(null);
+  /** Asks the page to scroll a cell into view. */
+  reveal = $state<{ uid: string; n: number } | null>(null);
   focusRequest = $state<{ uid: string; at: "start" | "end"; n: number } | null>(null);
   cursor = $state<{ line: number; col: number } | null>(null);
   typingAt = $state(0);
   lastDeleted = $state<{ entry: CellEntry; index: number } | null>(null);
+
+  private steps = new UndoStack<CellEntry[]>();
+  canUndo = $state(false);
+  canRedo = $state(false);
 
   /** Code cell runs, outputs and kernels for this notebook. */
   readonly runs: Runs;
@@ -61,7 +66,7 @@ export class NotebookSession {
 
   constructor(
     opened: OpenedNotebook,
-    private onError: (msg: string) => void,
+    readonly onError: (msg: string) => void,
   ) {
     this.path = opened.path;
     this.format = opened.format;
@@ -86,6 +91,10 @@ export class NotebookSession {
     this.front = opened.front;
     this.meta = opened.meta;
     this.hash = opened.hash;
+    // Another text came from disk: the old steps don't lead to it.
+    this.steps.clear();
+    this.canUndo = this.canRedo = false;
+    this.activeUid = this.selectedUid = this.lastDeleted = null;
     this.conflict = false;
     this.saveState = "saved";
   }
@@ -114,9 +123,11 @@ export class NotebookSession {
 
   // ---- editing -------------------------------------------------------------
 
-  setSource(id: string, text: string) {
+  /** Changes with the same `step` in quick succession are undone together. */
+  setSource(id: string, text: string, step: string | null = `type:${id}`) {
     const e = this.cells.find((c) => c.uid === id);
     if (!e || e.cell.source === text) return;
+    this.record(step);
     e.cell.source = text;
     this.typingAt = Date.now();
     this.changed();
@@ -130,7 +141,7 @@ export class NotebookSession {
     const l = lines[line];
     if (l === undefined) return;
     lines[line] = l.replace(/\[([ xX])\]/, (_m, c: string) => (c === " " ? "[x]" : "[ ]"));
-    this.setSource(id, lines.join("\n"));
+    this.setSource(id, lines.join("\n"), null);
   }
 
   private takenIds(): Set<string> {
@@ -146,92 +157,170 @@ export class NotebookSession {
   /** Cells added in this session (never hidden as glue, even when empty). */
   private added = new Set<string>();
 
-  /** Blank lines between two code fences load as an empty text cell (kept so
-   *  the file round-trips exactly). The view hides those. */
+  private keep = (id: string) => this.added.has(id) || this.activeUid === id;
+
+  /** A hidden blank between two code cells; see `notebook/cells.ts`. */
   isGlue(index: number): boolean {
-    const e = this.cells[index];
-    if (!e || e.cell.kind !== "text" || e.cell.source.trim() || e.cell.sep) return false;
-    if (this.added.has(e.uid) || this.activeUid === e.uid) return false;
-    const prev = this.cells[index - 1]?.cell.kind;
-    const next = this.cells[index + 1]?.cell.kind;
-    return prev === "code" || next === "code";
+    return isGlue(this.cells, index, this.keep);
+  }
+
+  /** Call before every change, so it can be undone. */
+  private record(key: string | null = null) {
+    this.steps.record(this.capture, key, Date.now());
+    this.canUndo = true;
+    this.canRedo = false;
+  }
+  private capture = () => $state.snapshot(this.cells) as CellEntry[];
+
+  /** Make one change to the active editor that is undone on its own. */
+  asOneStep(change: () => void) {
+    this.steps.split();
+    change();
+    this.steps.split();
+  }
+
+  undo() {
+    this.show(this.steps.undo(this.capture));
+  }
+  redo() {
+    this.show(this.steps.redo(this.capture));
+  }
+
+  /** Put an earlier (or later) state on the page and go to what changed. */
+  private show(cells: CellEntry[] | null) {
+    if (!cells) return;
+    const changed = firstChange(this.cells, cells);
+    this.cells = cells;
+    this.canUndo = this.steps.canUndo;
+    this.canRedo = this.steps.canRedo;
+    this.lastDeleted = null;
+    if (changed && changed.uid !== this.activeUid) this.select(changed.uid);
+    else if (!changed && !cells.length) this.select(null);
+    this.changed();
   }
 
   insert(index: number, lang: string, source = starterFor(lang)): string {
-    const entry = { uid: uid(), cell: this.makeCell(lang, source) };
+    const id = this.place(index, this.makeCell(lang, source));
+    this.activate(id, "start");
+    return id;
+  }
+
+  private place(index: number, cell: Cell): string {
+    this.record();
+    const entry = { uid: uid(), cell };
     this.added.add(entry.uid);
     this.cells.splice(index, 0, entry);
-    this.fixTextGlue();
-    this.changed();
-    this.activate(entry.uid, "start");
+    this.settle();
     return entry.uid;
+  }
+
+  /** The cell being edited, or else the selected one. */
+  get current(): CellEntry | null {
+    const id = this.activeUid ?? this.selectedUid;
+    return this.cells.find((c) => c.uid === id) ?? null;
+  }
+
+  /** Where the toolbar adds cells: after the current one, or at the end. */
+  get insertAt(): number {
+    const i = this.cells.findIndex((c) => c.uid === this.current?.uid);
+    return i < 0 ? this.cells.length : i + 1;
+  }
+
+  /** Add a copy of `cell` after the current one. A plain Markdown file is a single cell. */
+  addCopy(cell: Cell) {
+    if (this.format !== "tansu") return;
+    this.select(this.place(this.insertAt, copyOf(cell, () => newCellId(this.takenIds()))));
   }
 
   remove(id: string) {
     const index = this.cells.findIndex((c) => c.uid === id);
     if (index < 0) return;
+    this.record();
+    const near = this.near(index, 1) ?? this.near(index, -1);
     const [entry] = this.cells.splice(index, 1);
     this.lastDeleted = { entry: $state.snapshot(entry) as CellEntry, index };
-    if (this.activeUid === id) this.activeUid = null;
-    this.fixTextGlue();
-    this.changed();
+    this.settle();
+    if (!this.current) this.select(near);
+  }
+
+  /** The uid of the next visible cell above (-1) or below (1). */
+  private near(index: number, dir: -1 | 1): string | null {
+    return this.cells[neighbour(this.cells, index, dir, this.keep)]?.uid ?? null;
   }
 
   undoRemove() {
     const d = this.lastDeleted;
     if (!d) return;
+    this.record();
     this.cells.splice(Math.min(d.index, this.cells.length), 0, d.entry);
     this.lastDeleted = null;
-    this.fixTextGlue();
-    this.changed();
+    this.settle();
+    this.select(d.entry.uid);
   }
 
   move(id: string, delta: -1 | 1) {
     const i = this.cells.findIndex((c) => c.uid === id);
-    const j = i + delta;
-    if (i < 0 || j < 0 || j >= this.cells.length) return;
+    const j = i < 0 ? -1 : neighbour(this.cells, i, delta, this.keep);
+    if (j < 0) return;
+    this.record();
     const [entry] = this.cells.splice(i, 1);
     this.cells.splice(j, 0, entry);
-    this.fixTextGlue();
-    this.changed();
+    this.settle();
+    this.scrollTo(id);
   }
 
   changeType(id: string, lang: string) {
     const e = this.cells.find((c) => c.uid === id);
     if (!e) return;
     const c = e.cell;
-    if (lang && c.kind === "code") {
-      c.lang = lang;
-    } else if (!lang && c.kind === "text") {
-      return;
-    } else {
-      e.cell = this.makeCell(lang, c.source);
-    }
-    this.fixTextGlue();
-    this.changed();
+    if (lang === (c.kind === "code" ? c.lang : "")) return;
+    this.record();
+    if (lang && c.kind === "code") c.lang = lang;
+    else e.cell = this.makeCell(lang, c.source);
+    this.settle();
   }
 
-  /**
-   * After cells move, a text cell's stored `+++` line or blank-line padding may no
-   * longer fit its new neighbours. Drop what no longer applies; Rust fills in defaults.
-   */
-  private fixTextGlue() {
-    this.cells.forEach((e, i) => {
-      if (e.cell.kind !== "text") return;
-      const prevIsText = this.cells[i - 1]?.cell.kind === "text";
-      if (!prevIsText && e.cell.sep) e.cell.sep = null;
-    });
+  /** After the order or the kind of cells changed. */
+  private settle() {
+    this.cells = tidy(this.cells, this.keep);
+    this.changed();
   }
 
   // ---- focus ---------------------------------------------------------------
 
   activate(id: string | null, at: "start" | "end" = "end") {
-    this.activeUid = id;
-    if (id) this.focusRequest = { uid: id, at, n: (this.focusRequest?.n ?? 0) + 1 };
-    else {
-      this.activeView = null;
-      this.cursor = null;
-    }
+    if (!id) return this.leaveEditor();
+    this.focused(id);
+    this.focusRequest = { uid: id, at, n: (this.focusRequest?.n ?? 0) + 1 };
+  }
+
+  /** An editor got the focus. */
+  focused(id: string) {
+    this.activeUid = this.selectedUid = id;
+  }
+
+  private leaveEditor() {
+    // Code cells keep their editor on the page: without this it would go on taking keys.
+    this.activeView?.contentDOM.blur();
+    this.activeUid = this.activeView = this.cursor = null;
+  }
+
+  /** Mark a cell without editing it; `null` for none. */
+  select(id: string | null) {
+    this.leaveEditor();
+    this.selectedUid = id;
+    if (id) this.scrollTo(id);
+  }
+
+  /** Select the next visible cell up or down. */
+  selectNext(dir: -1 | 1) {
+    const i = this.cells.findIndex((c) => c.uid === this.selectedUid);
+    const id = i < 0 ? null : this.near(i, dir);
+    if (id) this.select(id);
+  }
+
+  private scrollTo(id: string) {
+    this.reveal = { uid: id, n: (this.reveal?.n ?? 0) + 1 };
   }
 
   exitFrom(id: string, dir: "up" | "down" | "next" | "blur") {
@@ -243,46 +332,6 @@ export class NotebookSession {
     }
     if (i + 1 < this.cells.length) this.activate(this.cells[i + 1].uid, "start");
     else if (dir === "next") this.insert(this.cells.length, "");
-  }
-
-  // ---- files ---------------------------------------------------------------
-
-  async addPastedFiles(files: File[]) {
-    try {
-      const links: string[] = [];
-      for (const f of files) {
-        const ext = f.type.split("/")[1]?.replace("jpeg", "jpg").replace("svg+xml", "svg") ?? "bin";
-        const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
-        const name = f.name && f.name !== "image.png" ? f.name : `pasted-${stamp}.${ext}`;
-        const rel = await api.saveAssetBytes(this.path, name, new Uint8Array(await f.arrayBuffer()));
-        links.push(assetMarkdown(rel));
-      }
-      this.insertLinks(links);
-    } catch (e) {
-      this.onError(String(e));
-    }
-  }
-
-  async addDroppedPaths(paths: string[]) {
-    try {
-      const rels = await api.importAssetFiles(this.path, paths);
-      this.insertLinks(rels.map(assetMarkdown));
-    } catch (e) {
-      this.onError(String(e));
-    }
-  }
-
-  private insertLinks(links: string[]) {
-    if (links.length === 0) return;
-    const text = links.join("\n");
-    const active = this.cells.find((c) => c.uid === this.activeUid);
-    if (this.activeView && active?.cell.kind === "text") {
-      insertAtCursor(this.activeView, text);
-      return;
-    }
-    // No text cell being edited: add the links in a new text cell at the end.
-    const id = this.insert(this.cells.length, "");
-    this.setSource(id, text);
   }
 
   // ---- saving --------------------------------------------------------------

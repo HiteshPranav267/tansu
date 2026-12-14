@@ -2,7 +2,7 @@
 
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder as placeholderExt, drawSelection, highlightSpecialChars } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, indentWithTab } from "@codemirror/commands";
 import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { languageFor } from "./languages";
@@ -19,6 +19,9 @@ export interface EditorOptions {
   onExit?: (dir: ExitDirection) => void;
   onFocus?: () => void;
   onPasteFiles?: (files: File[]) => void;
+  /** Undo covers the whole notebook, so the editor keeps no history of its own. */
+  onUndo?: () => void;
+  onRedo?: () => void;
   /** Code cells: Shift+Enter runs and moves on, Ctrl+Enter runs in place. */
   onRun?: (advance: boolean) => void;
 }
@@ -30,6 +33,9 @@ export function createEditor(parent: HTMLElement, o: EditorOptions): EditorView 
   const cellKeys = keymap.of([
     { key: "Shift-Enter", run: () => (o.onRun ? o.onRun(true) : o.onExit?.("next"), true) },
     { key: "Mod-Enter", run: () => (o.onRun ? o.onRun(false) : o.onExit?.("blur"), true) },
+    { key: "Mod-z", run: () => (o.onUndo?.(), true), preventDefault: true },
+    { key: "Mod-y", run: () => (o.onRedo?.(), true), preventDefault: true },
+    { key: "Mod-Shift-z", run: () => (o.onRedo?.(), true), preventDefault: true },
     { key: "Escape", run: () => (o.onExit?.("blur"), true) },
     {
       key: "ArrowUp",
@@ -53,13 +59,12 @@ export function createEditor(parent: HTMLElement, o: EditorOptions): EditorView 
 
   const extensions: Extension[] = [
     cellKeys,
-    history(),
     drawSelection(),
     highlightSpecialChars(),
     indentOnInput(),
     bracketMatching(),
     closeBrackets(),
-    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+    keymap.of([...closeBracketsKeymap, ...defaultKeymap, indentWithTab]),
     languageFor(o.lang),
     editorTheme,
     highlightStyle,
@@ -76,6 +81,14 @@ export function createEditor(parent: HTMLElement, o: EditorOptions): EditorView 
       if (u.focusChanged && u.view.hasFocus) o.onFocus?.();
     }),
     EditorView.domEventHandlers({
+      // Undo from the system: a right-click menu, or shaking an iPhone.
+      beforeinput: (e) => {
+        if (e.inputType === "historyUndo") o.onUndo?.();
+        else if (e.inputType === "historyRedo") o.onRedo?.();
+        else return false;
+        e.preventDefault();
+        return true;
+      },
       paste: (e) => {
         const files = Array.from(e.clipboardData?.files ?? []);
         if (files.length === 0 || !o.onPasteFiles) return false;

@@ -6,7 +6,7 @@ command      = "octave-cli --no-gui --quiet {file}"
 file_ext     = ".m"
 cwd          = "notebook"
 detect       = "octave-cli --version"
-install_hint = "Install GNU Octave from octave.org and add octave-cli to PATH."
+install_hint = "Install GNU Octave: winget install GNU.Octave"
 timeout_s    = 300
 param_line   = "{name} = {value};"
 outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/*.png" }]

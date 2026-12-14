@@ -11,10 +11,11 @@
   let testing = $state<string | null>(null);
   let open = $state<string | null>(null);
 
-  async function load() {
+  async function load(refresh = false) {
     loading = true;
     try {
-      const r = await api.listEngines();
+      const r = await api.listEngines(refresh);
+      if (refresh) forgetEngines();
       // Installed first, then by name.
       engines = r.engines.sort(
         (a, b) => Number(!!b.detection?.found) - Number(!!a.detection?.found) || a.name.localeCompare(b.name),
@@ -41,20 +42,31 @@
   });
 
   const found = $derived(engines.filter((e) => e.detection?.found).length);
+  const firstMissing = $derived(engines.find((e) => !e.detection?.found)?.id);
 </script>
 
 <p class="muted">
   {#if loading}Checking installed tools…{:else}{found} of {engines.length} installed.{/if}
   Add your own in <code>.tansu/engines/*.toml</code> inside the vault.
 </p>
+<button class="btn again" disabled={loading} onclick={() => load(true)}>
+  <RefreshCw size={13} strokeWidth={1.5} />
+  {loading ? "Checking…" : "Check again"}
+</button>
 
 <ul>
   {#each engines as e (e.id)}
     {@const ok = e.detection?.found}
     <li>
+      {#if e.id === firstMissing}
+        <p class="label head">Not installed</p>
+        <p class="muted">
+          These are separate programs that Tansu can use. Open one to see how to install it, then press Check again.
+        </p>
+      {/if}
       <button class="row" aria-expanded={open === e.id} onclick={() => (open = open === e.id ? null : e.id)}>
         <span class="led" class:ok class:no={e.detection && !ok}></span>
-        <span class="name">{e.name}</span>
+        <span class="name" class:off={!ok}>{e.name}</span>
         {#if e.source === "vault"}<span class="src label">Vault</span>{/if}
       </button>
       {#if open === e.id}
@@ -84,6 +96,15 @@
   code {
     font-family: var(--font-code);
     font-size: 11px;
+  }
+  .again {
+    margin-bottom: 10px;
+  }
+  .head {
+    margin: 14px 0 4px;
+  }
+  .off {
+    color: var(--text-muted);
   }
   ul {
     list-style: none;

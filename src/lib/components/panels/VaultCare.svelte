@@ -4,6 +4,7 @@
   import { isPhone } from "../../bridge";
   import { app } from "../../stores/app.svelte";
   import { vault } from "../../stores/vault.svelte";
+  import { restoreDeleted } from "../../stores/fileops";
 
   const h = $derived(vault.history);
   const when = (iso: string) =>
@@ -36,6 +37,12 @@
   {/if}
 </section>
 {/if}
+
+<section>
+  <h3 class="label">Trash</h3>
+  <p class="muted">Deleted notebooks and folders stay in <code>.tansu/trash</code> inside the vault until you empty it.</p>
+  <button class="btn" onclick={restoreDeleted}>Restore deleted…</button>
+</section>
 
 {#if !isPhone || app.tree?.protected.length}
 <section>

@@ -6,7 +6,7 @@ command      = "ngspice -b -r {out}/result.raw {file}"
 file_ext     = ".cir"
 cwd          = "notebook"
 detect       = "ngspice --version"
-install_hint = "Install ngspice and add it to PATH: https://ngspice.sourceforge.io"
+install_hint = "In an MSYS2 terminal: pacman -S mingw-w64-ucrt-x86_64-ngspice. Or install ngspice and add its bin folder to PATH."
 timeout_s    = 120
 param_line   = ".param {name}={value}"
 param_at     = "after-first-line"

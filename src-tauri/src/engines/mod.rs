@@ -8,6 +8,7 @@ pub mod manifest;
 pub mod outputs;
 pub mod process;
 pub mod subprocess;
+pub mod tool_path;
 
 #[cfg(test)]
 mod tests;

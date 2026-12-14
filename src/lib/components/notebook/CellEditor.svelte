@@ -6,6 +6,8 @@
   import { onMount } from "svelte";
   import type { EditorView } from "@codemirror/view";
   import { createEditor } from "../../editor/create";
+  import { textChange } from "../../notebook/undo";
+  import { addPastedFiles } from "../../stores/attach";
   import type { NotebookSession } from "../../stores/session.svelte";
 
   let {
@@ -29,9 +31,11 @@
       onExit: (dir) => session.exitFrom(uid, dir),
       onFocus: () => {
         session.activeView = view;
-        if (session.activeUid !== uid) session.activeUid = uid;
+        if (session.activeUid !== uid) session.focused(uid);
       },
-      onPasteFiles: (files) => session.addPastedFiles(files),
+      onPasteFiles: (files) => addPastedFiles(session, files),
+      onUndo: () => session.undo(),
+      onRedo: () => session.redo(),
       onRun: lang === "markdown" ? undefined : (advance) => session.runFrom(uid, advance),
     });
     return () => {
@@ -40,12 +44,17 @@
     };
   });
 
-  // Keep the editor in step if the source changes from outside (e.g. undo delete).
+  // Keep the editor in step if the source changes from outside (undo, a ticked task).
   $effect(() => {
     const text = doc;
-    if (view && view.state.doc.toString() !== text) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
-    }
+    const now = view?.state.doc.toString();
+    if (!view || now === undefined || now === text) return;
+    const change = textChange(now, text);
+    view.dispatch({
+      changes: change,
+      selection: { anchor: change.from + change.insert.length },
+      scrollIntoView: view.hasFocus,
+    });
   });
 
   // Focus when the session asks for this cell (arrow keys, new cell, click).

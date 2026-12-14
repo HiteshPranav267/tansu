@@ -9,7 +9,7 @@ use super::notebook::locate;
 use crate::engines::detect::Detection;
 use crate::engines::manifest::{self, Manifest};
 use crate::engines::outputs::{self, CellResult, Output};
-use crate::engines::{kernel_key, Choice, Event, Request};
+use crate::engines::{kernel_key, tool_path, Choice, Event, Request};
 use crate::error::{AppError, AppResult};
 use crate::host::{background, AppHandle, Emitter, Manager, State};
 use crate::state::AppState;
@@ -54,10 +54,14 @@ pub(super) fn manifests(state: &AppState) -> (Vec<Manifest>, Vec<String>) {
     manifest::load_all(vault.as_deref())
 }
 
-/// Every engine, detecting all of them in parallel (cached after the first time).
+/// Every engine, detecting all of them in parallel. The answers are kept;
+/// `refresh` looks again, after installing something.
 #[cfg_attr(feature = "desktop", tauri::command)]
-pub async fn list_engines(app: AppHandle) -> AppResult<EngineList> {
+pub async fn list_engines(app: AppHandle, refresh: bool) -> AppResult<EngineList> {
     background(move || {
+        if refresh {
+            tool_path::refresh();
+        }
         let state = app.state::<AppState>();
         let (all, problems) = manifests(&state);
         let engines = std::thread::scope(|s| {
@@ -66,7 +70,7 @@ pub async fn list_engines(app: AppHandle) -> AppResult<EngineList> {
                 .map(|m| {
                     let st = &state;
                     s.spawn(move || {
-                        let d = st.engines.detection(&m, false);
+                        let d = st.engines.detection(&m, refresh);
                         EngineInfo {
                             manifest: m,
                             detection: Some(d),
@@ -85,6 +89,7 @@ pub async fn list_engines(app: AppHandle) -> AppResult<EngineList> {
 #[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn test_engine(app: AppHandle, id: String) -> AppResult<Detection> {
     background(move || {
+        tool_path::refresh();
         let state = app.state::<AppState>();
         let (all, _) = manifests(&state);
         let m = all

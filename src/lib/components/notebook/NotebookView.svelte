@@ -12,6 +12,7 @@
   import AddCell from "./AddCell.svelte";
   import TitleBlock from "./TitleBlock.svelte";
   import CellFrame from "./CellFrame.svelte";
+  import { cellKeys } from "./keys";
 
   let { session }: { session: NotebookSession } = $props();
 
@@ -57,10 +58,17 @@
   function onCanvasClick(e: MouseEvent) {
     // Clicking empty paper leaves edit mode.
     if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("page")) {
-      session.activate(null);
+      session.select(null);
     }
   }
 </script>
+
+<svelte:window
+  onkeydown={(e) => cellKeys.down(session, e)}
+  oncopy={(e) => cellKeys.copy(session, e)}
+  oncut={(e) => cellKeys.copy(session, e, true)}
+  onpaste={(e) => cellKeys.paste(session, e)}
+/>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="canvas grid-canvas" onclick={onCanvasClick}>

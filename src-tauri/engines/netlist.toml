@@ -10,6 +10,6 @@ steps        = [
 file_ext     = ".sv"
 cwd          = "out"
 detect       = "netlistsvg --version"
-install_hint = "Needs two tools: Yosys (OSS CAD Suite, on PATH) and netlistsvg (npm install -g netlistsvg)."
+install_hint = "Needs two tools: Yosys (in an MSYS2 terminal: pacman -S mingw-w64-ucrt-x86_64-yosys) and netlistsvg (npm install -g netlistsvg)."
 timeout_s    = 120
 outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/netlist.svg" }]

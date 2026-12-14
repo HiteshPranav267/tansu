@@ -6,6 +6,6 @@ command      = "typst compile --format svg {file} {out}/page-{p}.svg"
 file_ext     = ".typ"
 cwd          = "notebook"
 detect       = "typst --version"
-install_hint = "Install Typst (winget install Typst.Typst) and add it to PATH."
+install_hint = "Install Typst: winget install Typst.Typst"
 timeout_s    = 60
 outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/*.svg" }]

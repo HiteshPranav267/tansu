@@ -91,6 +91,7 @@ tansu/
         ├── parsers/           # output parsers: vcd, spice-raw, touchstone, csv, logs, pcap
         ├── index/             # search, tasks, flashcards
         ├── sync/              # phone sync (server on the computer, client on the phone)
+        ├── trash.rs, tray.rs, instance.rs  # deleting and restoring, tray icon, one app at a time
         └── lib.rs
 ```
 

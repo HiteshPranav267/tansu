@@ -158,6 +158,7 @@ impl Phone {
             }
             fallible {
                 app::set_theme(state, theme)
+                app::set_toolbar(state, side, hidden)
                 vault::get_vault_tree(state)
                 notebook::open_notebook(state, path)
                 notebook::save_notebook(state, path, doc, expected_hash, bump_revision, force_snapshot)
@@ -177,6 +178,9 @@ impl Phone {
                 files::rename_item(state, path, new_name)
                 files::move_item(state, path, dest_folder)
                 files::list_folders(state)
+                files::trash_item(state, path)
+                files::list_trash(state)
+                files::restore_item(state, id)
                 engines::load_outputs(state, path)
                 engines::clear_output(state, path, cell_id)
                 parsers::read_asset_text(state, notebook, rel, max_bytes)
@@ -193,7 +197,7 @@ impl Phone {
                 review::tag_mistake(state, path, key, kind, today)
             }
             waiting {
-                engines::list_engines(app)
+                engines::list_engines(app, refresh)
                 engines::engine_for(app, lang)
                 guard::history_info(state)
                 guard::lock_workspace(app, state, name, password)
@@ -226,7 +230,9 @@ impl Phone {
             }
             "create_notebook" | "create_from_template" => (vec![path(result)], true),
             "compile_week" => (vec![path(&result["path"])], true),
-            "create_folder" | "rename_item" | "move_item" => (vec![], true),
+            "create_folder" | "rename_item" | "move_item" | "trash_item" | "restore_item" => {
+                (vec![], true)
+            }
             "lock_workspace" | "unlock_workspace" => (vec![], true),
             _ => return,
         };

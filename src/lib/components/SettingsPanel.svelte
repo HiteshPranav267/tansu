@@ -7,6 +7,20 @@
   import PhonePanel from "./panels/PhonePanel.svelte";
   import SyncPanel from "./panels/SyncPanel.svelte";
   import EnginesPanel from "./panels/EnginesPanel.svelte";
+  import type { Side } from "../api";
+
+  // One column has no room for a toolbar at its side.
+  const sides = $derived(
+    (
+      [
+        ["top", "Top"],
+        ["left", "Left"],
+        ["right", "Right"],
+        ["bottom", "Bottom"],
+        [null, "Off"],
+      ] as [Side | null, string][]
+    ).filter(([s]) => !app.narrow || (s !== "left" && s !== "right")),
+  );
 </script>
 
 {#if isPhone}<SyncPanel />{/if}
@@ -29,6 +43,16 @@
   </div>
 </section>
 
+<section>
+  <h3 class="label">Toolbar</h3>
+  <div class="seg" role="radiogroup" aria-label="Toolbar">
+    {#each sides as [side, label] (label)}
+      {@const on = side === null ? app.toolbarHidden : !app.toolbarHidden && app.toolbarSide === side}
+      <button role="radio" aria-checked={on} class:active={on} onclick={() => app.setToolbar(side)}>{label}</button>
+    {/each}
+  </div>
+</section>
+
 {#if !isPhone}
 <section>
   <h3 class="label">Vault</h3>
@@ -47,6 +71,22 @@
       </button>
     {/if}
   </div>
+</section>
+{/if}
+
+{#if !isPhone}
+<section>
+  <h3 class="label">Closing the window</h3>
+  <div class="seg" role="radiogroup" aria-label="Closing the window">
+    {#each [[false, "Keeps running"], [true, "Quits"]] as const as [quits, label] (label)}
+      {@const on = app.info?.quitOnClose === quits}
+      <button role="radio" aria-checked={on} class:active={on} onclick={() => app.setQuitOnClose(quits)}>{label}</button>
+    {/each}
+  </div>
+  <p class="muted note">
+    {#if app.info?.quitOnClose}Phones can sync only while Tansu is open.
+    {:else}Tansu stays among the hidden icons next to the clock. Click it to open the window, right-click to quit.{/if}
+  </p>
 </section>
 {/if}
 
@@ -90,7 +130,7 @@
     height: 28px;
     font-family: var(--font-ui);
     font-size: var(--label-size);
-    letter-spacing: var(--label-tracking);
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--text-muted);
   }
@@ -113,6 +153,9 @@
   .muted {
     color: var(--text-muted);
     font-size: 12px;
+  }
+  .note {
+    margin: 8px 0 0;
   }
   .actions {
     display: flex;

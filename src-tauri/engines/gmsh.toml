@@ -7,7 +7,7 @@ command      = "gmsh {attr.file} -2 -format stl -o {out}/model.stl"
 file_ext     = ".txt"
 cwd          = "notebook"
 detect       = "gmsh --version"
-install_hint = "Install Gmsh and add it to PATH: https://gmsh.info"
+install_hint = "In an MSYS2 terminal: pacman -S mingw-w64-ucrt-x86_64-gmsh. Or install it from gmsh.info and add it to PATH."
 timeout_s    = 180
 attrs        = ["file"]
 outputs      = [{ type = "log" }, { type = "3d", glob = "{out}/*.stl" }]

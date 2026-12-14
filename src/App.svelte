@@ -2,7 +2,8 @@
   import { onMount, untrack } from "svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { isPhone } from "./lib/bridge";
+  import { api } from "./lib/api";
+  import { isPhone, listen } from "./lib/bridge";
   import { app } from "./lib/stores/app.svelte";
   import { sync } from "./lib/stores/sync.svelte";
   import Rail from "./lib/components/Rail.svelte";
@@ -25,6 +26,8 @@
   import QuickTools from "./lib/components/QuickTools.svelte";
   import ContextMenu from "./lib/components/ContextMenu.svelte";
   import { newNotebook } from "./lib/stores/fileops";
+  import { addDroppedPaths } from "./lib/stores/attach";
+  import Toolbar from "./lib/components/Toolbar.svelte";
 
   onMount(() => {
     app.watchWidth();
@@ -43,16 +46,31 @@
 
     // Files dropped from Explorer arrive as paths; copy them into assets/.
     const unDrop = getCurrentWebview().onDragDropEvent((e) => {
-      if (e.payload.type === "drop" && app.session && !app.benchOpen && !app.graphOpen && !review.session) app.session.addDroppedPaths(e.payload.paths);
+      if (e.payload.type === "drop" && app.session && !app.benchOpen && !app.graphOpen && !review.session) addDroppedPaths(app.session, e.payload.paths);
     });
-    // Save before the window closes. Tauri closes it once this handler returns.
-    const unClose = getCurrentWindow().onCloseRequested(async () => {
-      await app.session?.flush();
+    // Save first; then Rust hides the window or quits, as set in Settings.
+    const unClose = getCurrentWindow().onCloseRequested(async (e) => {
+      e.preventDefault();
+      await app.session?.flush().catch(() => {});
+      await api.closeWindow();
+    });
+    // "Quit" in the menu of the tray icon.
+    const unQuit = listen("quit", async () => {
+      await app.session?.flush().catch(() => {});
+      await api.quit();
     });
     return () => {
       unDrop.then((f) => f());
       unClose.then((f) => f());
+      unQuit.then((f) => f());
     };
+  });
+
+  // A notice is gone by itself after a while.
+  $effect(() => {
+    if (!app.notice) return;
+    const t = setTimeout(() => (app.notice = null), 12_000);
+    return () => clearTimeout(t);
   });
 
   // Due cards follow the index: a saved notebook may have new ones.
@@ -73,7 +91,7 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    if (!e.ctrlKey || e.altKey || app.dialog || app.templateFolder || app.exportReq || app.historyOpen || app.quickTool) return;
+    if (!e.ctrlKey || e.altKey || app.windowOpen) return;
     const k = e.key.toLowerCase();
     if (e.shiftKey) {
       if (k !== "f") return;
@@ -102,6 +120,22 @@
       <span class="msg">{app.error}</span>
       <button class="label" onclick={() => (app.error = null)}>Dismiss</button>
     </div>
+  {:else if app.notice}
+    {@const n = app.notice}
+    <div class="error notice" role="status">
+      <span class="msg">{n.text}</span>
+      {#if n.run}
+        <button
+          class="label"
+          onclick={() => {
+            const { run } = n; // `n` follows app.notice, which is about to go
+            app.notice = null;
+            void run?.();
+          }}>{n.action}</button
+        >
+      {/if}
+      <button class="label" onclick={() => (app.notice = null)}>Dismiss</button>
+    </div>
   {/if}
 {/snippet}
 
@@ -125,9 +159,16 @@
       {:else if app.graphOpen}
         <GraphView graph={vault.graph} />
       {:else if app.session}
-        {#key app.session}
-          <NotebookView session={app.session} />
-        {/key}
+        <!-- The toolbar comes first on the page and CSS puts it on its side, so
+             moving it never rebuilds the notebook. -->
+        <div class="desk {app.narrow && app.toolbarSide !== 'bottom' ? 'top' : app.toolbarSide}">
+          {#if !app.toolbarHidden && !app.focusMode}<Toolbar session={app.session} />{/if}
+          <div class="sheet">
+            {#key app.session}
+              <NotebookView session={app.session} />
+            {/key}
+          </div>
+        </div>
       {:else}
         <EmptyState variant="no-selection" />
       {/if}
@@ -178,6 +219,30 @@
   .fill {
     flex: 1;
   }
+  .desk {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .desk.bottom {
+    flex-direction: column-reverse;
+  }
+  .desk.left {
+    flex-direction: row;
+  }
+  .desk.right {
+    flex-direction: row-reverse;
+  }
+  .sheet {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
 
   .error {
     position: absolute;
@@ -196,6 +261,12 @@
   }
   .error .label:first-child {
     color: var(--error);
+  }
+  .error.notice {
+    border-color: var(--hairline-strong);
+  }
+  .notice button:hover {
+    color: var(--accent);
   }
   .error .msg {
     flex: 1;

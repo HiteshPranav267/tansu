@@ -4,11 +4,12 @@
 import { api, localToday } from "./api";
 import { isPhone } from "./bridge";
 import { app } from "./stores/app.svelte";
+import { clip } from "./stores/clip.svelte";
 import { sync } from "./stores/sync.svelte";
 import { review } from "./stores/review.svelte";
 import { vault } from "./stores/vault.svelte";
 import { TOOLS } from "./tools/index";
-import { moveItem, newFolder, newNotebook, renameItem } from "./stores/fileops";
+import { deleteItem, moveItem, newFolder, newNotebook, renameItem, restoreDeleted } from "./stores/fileops";
 
 export interface Command {
   id: string;
@@ -20,6 +21,7 @@ export interface Command {
 
 const hasVault = () => !!app.tree;
 const hasNote = () => !!app.session;
+const hasCell = () => !!app.session?.current;
 const hasWorkspace = () => !!app.tree && !!app.activeWorkspace;
 
 /** Monday of the week `weeksAgo` weeks back, and its ISO week number. */
@@ -123,6 +125,35 @@ const all: Command[] = [
   { id: "ws.new", label: "New workspace", when: hasVault, run: () => newFolder(null) },
   { id: "nb.rename", label: "Rename notebook", when: hasNote, run: () => renameItem(app.session!.path) },
   { id: "nb.move", label: "Move notebook to…", when: hasNote, run: () => moveItem(app.session!.path) },
+  { id: "nb.delete", label: "Delete notebook…", when: hasNote, run: () => deleteItem(app.session!.path) },
+  { id: "trash.restore", label: "Restore deleted…", when: hasVault, run: restoreDeleted },
+  { id: "edit.undo", label: "Undo", keys: "Ctrl Z", when: () => !!app.session?.canUndo, run: () => app.session?.undo() },
+  { id: "edit.redo", label: "Redo", keys: "Ctrl Y", when: () => !!app.session?.canRedo, run: () => app.session?.redo() },
+  { id: "cell.copy", label: "Copy cell", when: hasCell, run: () => clip.put(app.session!.current!.cell) },
+  {
+    id: "cell.paste",
+    label: "Paste cell",
+    when: () => !!clip.cell && app.session?.format === "tansu",
+    run: () => app.session?.addCopy(clip.cell!),
+  },
+  {
+    id: "cell.duplicate",
+    label: "Duplicate cell",
+    keys: "Ctrl D",
+    when: () => hasCell() && app.session?.format === "tansu",
+    run: () => app.session?.addCopy(app.session.current!.cell),
+  },
+  { id: "cell.delete", label: "Delete cell", when: hasCell, run: () => app.session?.remove(app.session.current!.uid) },
+  {
+    id: "toolbar.toggle",
+    label: "Show or hide the toolbar",
+    run: () => app.setToolbar(app.toolbarHidden ? app.toolbarSide : null),
+  },
+  ...(["top", "bottom", "left", "right"] as const).map((side) => ({
+    id: `toolbar.${side}`,
+    label: `Toolbar: move to the ${side}`,
+    run: () => app.setToolbar(side),
+  })),
   { id: "run.all", label: "Run all cells", when: hasNote, run: () => app.session?.runs.runAll() },
   { id: "run.stop", label: "Stop running cells", when: hasNote, run: () => app.session?.runs.interrupt() },
   {
@@ -178,7 +209,7 @@ const all: Command[] = [
 /** Needs programs, file dialogs or ports that only a computer has. */
 const COMPUTER_ONLY = new Set([
   "nb.export", "nb.ipynb", "nb.import", "ws.lock", "week.export", "run.all", "run.stop", "run.restart",
-  "sidebar.toggle", "view.focus", "vault.open",
+  "sidebar.toggle", "view.focus", "vault.open", "toolbar.left", "toolbar.right",
 ]);
 
 export const commands = isPhone ? all.filter((c) => !COMPUTER_ONLY.has(c.id)) : all;

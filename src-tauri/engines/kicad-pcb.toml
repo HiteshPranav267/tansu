@@ -7,7 +7,7 @@ command      = "kicad-cli pcb export svg --layers B.Cu,F.Cu,F.Mask,F.Silkscreen,
 file_ext     = ".txt"
 cwd          = "notebook"
 detect       = "kicad-cli version"
-install_hint = "Install KiCad 8 or later and add its bin folder to PATH (kicad-cli ships with it)."
+install_hint = "Install KiCad 8 or later: winget install KiCad.KiCad"
 timeout_s    = 120
 attrs        = ["file"]
 outputs      = [{ type = "stream" }, { type = "image", glob = "{out}/*.svg" }]

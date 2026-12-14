@@ -23,6 +23,8 @@ mod history;
 mod host;
 mod index;
 #[cfg(feature = "desktop")]
+mod instance;
+#[cfg(feature = "desktop")]
 mod ipynb;
 mod library;
 mod locking;
@@ -40,6 +42,9 @@ mod snapshots;
 mod state;
 mod sync;
 mod templates;
+mod trash;
+#[cfg(feature = "desktop")]
+mod tray;
 mod vault;
 mod weekly;
 
@@ -56,7 +61,18 @@ pub fn run() {
             // Settings and snapshots live in the OS app-data folder,
             // e.g. %APPDATA%\dev.tansu.notebook
             let data_dir = app.path().app_data_dir()?;
+            // A lock that can't be made must not keep the app from starting.
+            match instance::claim(&data_dir) {
+                Ok(Some(only)) => {
+                    let handle = app.handle().clone();
+                    only.listen(move || tray::show(&handle));
+                }
+                Ok(None) => std::process::exit(0), // the running one shows itself
+                Err(e) => eprintln!("instance: {e}"),
+            }
             app.manage(AppState::new(data_dir));
+            tray::create(app.handle())?;
+            engines::tool_path::refresh();
             services::start(app.handle());
             services::keep_history(app.handle().clone());
             if app.state::<AppState>().lock().settings.phone_sync {
@@ -69,6 +85,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app::get_app_info,
             commands::app::set_theme,
+            commands::app::set_toolbar,
+            tray::close_window,
+            tray::quit,
+            tray::set_quit_on_close,
             commands::vault::get_vault_tree,
             commands::vault::pick_vault,
             commands::vault::close_vault,
@@ -100,6 +120,9 @@ pub fn run() {
             commands::files::rename_item,
             commands::files::move_item,
             commands::files::list_folders,
+            commands::files::trash_item,
+            commands::files::list_trash,
+            commands::files::restore_item,
             commands::engines::list_engines,
             commands::engines::test_engine,
             commands::engines::engine_for,

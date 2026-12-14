@@ -282,6 +282,8 @@ It must NOT look like a generic SaaS dashboard.
 3. Main: the notebook. Cells stack vertically with a thin left gutter showing cell type tag
    (`TXT`, `PY [3]`, `SV`, `WAVE`) and a status dot. Hovering a cell shows a small toolbar
    (Run, Move, Delete, Change type). A `+` between cells inserts a new cell with a type picker.
+   A **toolbar** (undo/redo, add, cell, text and tool buttons) sits on any side of the notebook: drag its grip, or
+   hide it. One column (phone) allows top and bottom only.
 4. Right panel (300px, toggleable): Outline, Backlinks, Assets, Flashcards, Properties.
 5. Top bar: mono breadcrumb (`VAULT / INTERNSHIP / WEEK 03 REPORT`), centred
    `⌘K  Search or run command…`, kernel status and git status on the right.
@@ -305,6 +307,14 @@ AGAIN/HARD/GOOD/EASY); Template picker (cards drawn like drawing-sheet thumbnail
 Export dialog with live PDF preview; empty state = blank drawing sheet with "Open vault".
 
 **Motion:** 120–200ms ease-out, mechanical. Save = brief thin red line drawn along the top bar, like a brush stroke.
+
+**Editing:** one undo timeline per notebook covers typing and cell changes (add, delete, move, change type). `Esc`
+leaves the editor and keeps the cell selected; arrows, `Enter`, `Del`, `Ctrl C/X/V/D` and `Alt ↑/↓` then act on cells.
+
+**Deleting** a notebook or folder asks first, then moves it to `.tansu/trash/<time>/` with its path, and can be
+restored. Locking a workspace removes its notes from the trash.
+
+**Closing** the window saves and hides it to the tray icon (or quits, by setting). Only one Tansu runs at a time.
 
 **Avoid:** gradients, glassmorphism, emoji icons, bubbly rounded cards, default component-library styling.
 All text meets WCAG AA contrast.

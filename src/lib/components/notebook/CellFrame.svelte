@@ -26,13 +26,20 @@
   } = $props();
 
   let picking = $state(false);
+  let el: HTMLElement;
+  const selected = $derived(session.selectedUid === uid);
+
+  // Undo, moving and the arrow keys may act on a cell that is off the screen.
+  $effect(() => {
+    if (session.reveal?.uid === uid) el.scrollIntoView({ block: "nearest" });
+  });
 </script>
 
-<div class="cell" class:active>
-  <div class="gutter">
+<div class="cell" class:active class:selected bind:this={el}>
+  <button class="gutter" tabindex="-1" aria-label="Select cell" title="Select cell" onclick={() => session.select(uid)}>
     <span class="tag">{tag}</span>
     <span class="dot {status}" title={status[0].toUpperCase() + status.slice(1)}></span>
-  </div>
+  </button>
 
   <div class="body">
     {@render children()}
@@ -87,6 +94,7 @@
     align-items: flex-end;
     gap: 6px;
     padding: 12px 12px 0 0;
+    cursor: pointer;
   }
   .tag {
     font-family: var(--font-ui);
@@ -96,7 +104,7 @@
     color: var(--text-muted);
     white-space: nowrap;
   }
-  .cell.active .tag {
+  .cell.selected .tag {
     color: var(--accent);
   }
   .dot {
@@ -132,8 +140,12 @@
   .cell:hover .body {
     border-left-color: var(--hairline);
   }
-  .cell.active .body {
+  .cell.selected .body {
     border-left-color: var(--accent);
+  }
+  /* Selected but not being edited: the cell keys work on it. */
+  .cell.selected:not(.active) .body {
+    background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
   }
 
   .toolbar {

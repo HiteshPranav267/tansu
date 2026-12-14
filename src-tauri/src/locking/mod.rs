@@ -187,14 +187,8 @@ pub fn lock(
     for (_, dir) in snaps {
         let _ = fs::remove_dir_all(dir);
     }
-    // Notes of it that a phone sync had put in the trash are plain text too.
-    for day in fs::read_dir(root.join(".tansu").join("trash"))
-        .into_iter()
-        .flatten()
-        .flatten()
-    {
-        let _ = fs::remove_dir_all(day.path().join(name));
-    }
+    // Notes of it in the vault's trash are plain text too.
+    crate::trash::forget_workspace(root, name);
     keys.remove(&id);
     Ok(())
 }

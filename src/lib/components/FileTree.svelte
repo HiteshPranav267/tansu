@@ -11,7 +11,7 @@
   import { subjectColour } from "../tree";
   import { vault } from "../stores/vault.svelte";
   import FileTree from "./FileTree.svelte";
-  import { moveItem, newFolder, newNotebook, renameItem } from "../stores/fileops";
+  import { deleteItem, moveItem, newFolder, newNotebook, renameItem } from "../stores/fileops";
 
   let { nodes, depth = 0 }: { nodes: TreeNode[]; depth?: number } = $props();
 
@@ -20,7 +20,7 @@
     return n.kind === "folder" ? n.children.flatMap(notebooksIn) : [n.path];
   }
 
-  // Right-click: the actions for this row. Nothing here deletes.
+  // Right-click: the actions for this row.
   function menu(e: MouseEvent, node: TreeNode) {
     e.preventDefault();
     const all =
@@ -38,6 +38,7 @@
                 else app.error = `${node.name} has no notebooks to export.`;
               },
             },
+            { label: "Delete…", run: () => deleteItem(node.path) },
           ]
         : [
             { label: "Open", run: () => app.selectNotebook(node.path) },
@@ -45,10 +46,18 @@
             { label: "Move to…", run: () => moveItem(node.path) },
             { label: "Export…", run: () => void (app.exportReq = { paths: [node.path] }) },
             { label: "Export as Jupyter…", run: () => vault.exportJupyter(node.path) },
+            { label: "Delete…", run: () => deleteItem(node.path) },
           ];
     // Exports need the programs and file dialogs of a computer.
     const items = isPhone ? all.filter((i) => !i.label.startsWith("Export")) : all;
     app.menu = { x: e.clientX, y: e.clientY, items };
+  }
+
+  function onKey(e: KeyboardEvent, node: TreeNode) {
+    if (e.key === "Delete") deleteItem(node.path);
+    else if (e.key === "F2") renameItem(node.path);
+    else return;
+    e.preventDefault();
   }
 </script>
 
@@ -61,6 +70,7 @@
           class="row folder"
           aria-expanded={open}
           onclick={() => app.toggleFolder(node.path)}
+          onkeydown={(e) => onKey(e, node)}
           oncontextmenu={(e) => menu(e, node)}
         >
           <span class="chev" class:open><ChevronRight size={12} strokeWidth={1.5} /></span>
@@ -77,6 +87,7 @@
           class="row notebook"
           class:selected={app.selectedPath === node.path}
           onclick={() => app.selectNotebook(node.path)}
+          onkeydown={(e) => onKey(e, node)}
           oncontextmenu={(e) => menu(e, node)}
           title={node.path}
         >

@@ -20,12 +20,14 @@ pub fn command(args: &[String]) -> Command {
 }
 
 /// Tools installed with npm are `.cmd` files on Windows, which `Command`
-/// doesn't look for by itself. Everything else is left as written.
+/// doesn't look for by itself, and MSYS2 calls its `make` `mingw32-make`.
+/// Everything else is left as written.
 #[cfg(windows)]
 fn resolve(name: &str) -> std::ffi::OsString {
     let bare = !name.contains(['/', '\\', '.']);
     let path = std::env::var_os("PATH").filter(|_| bare);
-    for dir in path.iter().flat_map(std::env::split_paths) {
+    let dirs = || path.iter().flat_map(std::env::split_paths);
+    for dir in dirs() {
         if dir.join(format!("{name}.exe")).is_file() {
             break;
         }
@@ -33,6 +35,10 @@ fn resolve(name: &str) -> std::ffi::OsString {
         if script.is_file() {
             return script.into_os_string();
         }
+    }
+    let has = |exe: &str| dirs().any(|d| d.join(exe).is_file());
+    if name == "make" && !has("make.exe") && has("mingw32-make.exe") {
+        return "mingw32-make".into();
     }
     name.into()
 }

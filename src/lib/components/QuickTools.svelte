@@ -49,8 +49,7 @@
   function insert() {
     const s = app.session;
     if (!s || !id) return;
-    const at = s.cells.findIndex((c) => c.uid === s.activeUid);
-    s.insert(at < 0 ? s.cells.length : at + 1, id, text);
+    s.insert(s.insertAt, id, text);
     close();
   }
 

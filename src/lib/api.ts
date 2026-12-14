@@ -6,12 +6,25 @@ import type { LinkGraph } from "./graph/layout";
 import type { CommitInfo, Document, OpenedNotebook, Saved, SnapshotInfo } from "./notebook/types";
 
 export type Theme = "light" | "dark";
+/** The edge of the notebook that the toolbar sits on. */
+export type Side = "top" | "bottom" | "left" | "right";
 
 export interface AppInfo {
   version: string;
   isDev: boolean;
   vaultPath: string | null;
   theme: Theme;
+  toolbarSide: Side;
+  toolbarHidden: boolean;
+  /** The close button ends the app instead of hiding it. */
+  quitOnClose: boolean;
+}
+
+/** A deleted notebook or folder that can be put back. */
+export interface TrashItem {
+  id: string;
+  path: string;
+  at: string;
 }
 
 export type NotebookFormat = "tansu" | "markdown";
@@ -367,6 +380,11 @@ export interface PhoneSync {
 export const api = {
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
+  setToolbar: (side: Side, hidden: boolean) => invoke<void>("set_toolbar", { side, hidden }),
+  /** Hides the window among the hidden icons, or quits; see `quitOnClose`. */
+  closeWindow: () => invoke<void>("close_window"),
+  quit: () => invoke<void>("quit"),
+  setQuitOnClose: (on: boolean) => invoke<void>("set_quit_on_close", { on }),
   getVaultTree: () => invoke<VaultTree>("get_vault_tree"),
   pickVault: () => invoke<VaultTree | null>("pick_vault"),
   closeVault: () => invoke<void>("close_vault"),
@@ -415,8 +433,14 @@ export const api = {
   renameItem: (path: string, newName: string) => invoke<string>("rename_item", { path, newName }),
   moveItem: (path: string, destFolder: string) => invoke<string>("move_item", { path, destFolder }),
   listFolders: () => invoke<string[]>("list_folders"),
+  /** Moves to the vault's trash; `restoreItem` puts it back and returns its path. */
+  trashItem: (path: string) => invoke<TrashItem>("trash_item", { path }),
+  listTrash: () => invoke<TrashItem[]>("list_trash"),
+  restoreItem: (id: string) => invoke<string>("restore_item", { id }),
 
-  listEngines: () => invoke<{ engines: EngineInfo[]; problems: string[] }>("list_engines"),
+  /** `refresh` looks for the tools again instead of using the remembered answers. */
+  listEngines: (refresh = false) =>
+    invoke<{ engines: EngineInfo[]; problems: string[] }>("list_engines", { refresh }),
   testEngine: (id: string) => invoke<Detection>("test_engine", { id }),
   engineFor: (lang: string) => invoke<EngineChoice | null>("engine_for", { lang }),
   runCell: (

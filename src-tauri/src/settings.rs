@@ -21,6 +21,17 @@ pub enum Theme {
     Dark,
 }
 
+/// The edge of the notebook that the toolbar sits on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Side {
+    #[default]
+    Top,
+    Bottom,
+    Left,
+    Right,
+}
+
 // `#[serde(default)]` means a missing field falls back to `Default`, so older
 // settings files keep loading after we add new fields.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -30,6 +41,10 @@ pub struct Settings {
     pub theme: Theme,
     /// Listen for paired phones on the local network.
     pub phone_sync: bool,
+    pub toolbar_side: Side,
+    pub toolbar_hidden: bool,
+    /// The close button ends the app instead of hiding the window.
+    pub quit_on_close: bool,
 }
 
 pub fn settings_file_name() -> &'static str {
@@ -81,16 +96,22 @@ mod tests {
             vault_path: Some("D:/Vault".into()),
             theme: Theme::Dark,
             phone_sync: true,
+            toolbar_side: Side::Left,
+            toolbar_hidden: true,
+            quit_on_close: true,
         };
         save(&file, &s).unwrap();
         let back = load(&file);
         assert_eq!(back.vault_path.as_deref(), Some("D:/Vault"));
         assert_eq!(back.theme, Theme::Dark);
         assert!(back.phone_sync);
+        assert_eq!(back.toolbar_side, Side::Left);
+        assert!(back.toolbar_hidden && back.quit_on_close);
 
         // A file from an older version with fewer fields still loads.
         fs::write(&file, r#"{"vaultPath":"E:/V"}"#).unwrap();
         assert_eq!(load(&file).theme, Theme::Light);
+        assert_eq!(load(&file).toolbar_side, Side::Top);
 
         fs::remove_dir_all(&dir).unwrap();
     }

@@ -11,7 +11,7 @@ steps        = [
 file_ext     = ".c"
 cwd          = "notebook"
 detect       = "arm-none-eabi-gcc --version"
-install_hint = "Install the Arm GNU Toolchain and add it to PATH."
+install_hint = "Install the Arm GNU Toolchain: winget install Arm.GnuArmEmbeddedToolchain"
 timeout_s    = 300
 attrs        = ["cpu"]
 outputs      = [{ type = "log" }]

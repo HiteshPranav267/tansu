@@ -1,6 +1,6 @@
 [package]
 name = "tansu"
-version = "0.1.0"
+version = "0.1.1"
 description = "Tansu: a local-first engineering notebook"
 authors = ["Hitesh Pranav Reddy"]
 license = "MIT"
@@ -37,7 +37,7 @@ name = "phone"
 tauri-build = { version = "2", features = [], optional = true }
 
 [dependencies]
-tauri = { version = "2", features = [], optional = true }
+tauri = { version = "2", features = ["tray-icon"], optional = true }
 tauri-plugin-dialog = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

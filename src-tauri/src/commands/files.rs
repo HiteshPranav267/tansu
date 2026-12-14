@@ -1,5 +1,5 @@
-//! Creating, renaming and moving notebooks and folders inside the vault.
-//! Nothing here deletes user files.
+//! Creating, renaming, moving and deleting notebooks and folders inside the
+//! vault. Deleting only moves them to the vault's trash.
 
 use std::fs;
 use std::path::Path;
@@ -11,6 +11,7 @@ use crate::fsutil::write_atomic;
 use crate::locking;
 use crate::notebook::meta;
 use crate::state::AppState;
+use crate::trash::{self, TrashItem};
 use crate::vault::paths::to_rel;
 use crate::vault::{resolve_in_vault, NOTEBOOK_EXT};
 
@@ -187,6 +188,25 @@ pub fn list_folders(state: State<'_, AppState>) -> AppResult<Vec<String>> {
     walk(&root, &root, &mut out)?;
     out.sort_by_key(|s| s.to_lowercase());
     Ok(out)
+}
+
+/// Move a notebook or folder to the vault's trash.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub fn trash_item(state: State<'_, AppState>, path: String) -> AppResult<TrashItem> {
+    let root = state.vault_root()?;
+    state.engines.shutdown_under(&path);
+    trash::discard(&root, &path)
+}
+
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub fn list_trash(state: State<'_, AppState>) -> AppResult<Vec<TrashItem>> {
+    Ok(trash::list(&state.vault_root()?))
+}
+
+/// Put something from the trash back. Returns its vault path.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub fn restore_item(state: State<'_, AppState>, id: String) -> AppResult<String> {
+    trash::restore(&state.vault_root()?, &id)
 }
 
 #[cfg(test)]
