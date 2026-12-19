@@ -1,7 +1,8 @@
 <script lang="ts">
   // The notebook sheet: header tag, cells with "+" inserters, title block.
-  import { Columns2, PlayCircle, Square, RotateCcw } from "@lucide/svelte";
+  import { Columns2, Paperclip, PlayCircle, Square, RotateCcw } from "@lucide/svelte";
   import { isPhone } from "../../bridge";
+  import { addPastedFiles } from "../../stores/attach";
   import { app } from "../../stores/app.svelte";
   import type { NotebookSession } from "../../stores/session.svelte";
   import { renderAll } from "../../render/markdown";
@@ -34,6 +35,15 @@
     );
     return new Map(texts.map((c, i) => [c.uid, out[i]]));
   });
+
+  // The hidden file input; the "Add file" button clicks it.
+  let picker: HTMLInputElement;
+
+  async function addPicked() {
+    const files = Array.from(picker.files ?? []);
+    picker.value = ""; // so the same file can be picked again
+    await addPastedFiles(session, files);
+  }
 
   const runs = $derived(session.runs);
   const hasCode = $derived(session.cells.some((c) => c.cell.kind === "code"));
@@ -94,6 +104,10 @@
           {/if}
         </span>
       {/if}
+      <button class="split attach" title="Add images or PDFs to this notebook" onclick={() => picker.click()}>
+        <Paperclip size={13} strokeWidth={1.5} /> Add file
+      </button>
+      <input bind:this={picker} type="file" accept="image/*,application/pdf,.csv,.txt" multiple hidden onchange={addPicked} />
       <button
         class="split"
         class:on={app.split}
@@ -220,6 +234,13 @@
     border: 1px solid var(--hairline);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+  .attach {
+    margin-left: auto;
+    margin-right: 6px;
+  }
+  .runbar ~ .attach {
+    margin-left: 0;
   }
   .split.on {
     color: var(--accent);

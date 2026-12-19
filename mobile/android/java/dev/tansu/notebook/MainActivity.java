@@ -11,6 +11,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -40,6 +42,9 @@ public final class MainActivity extends Activity {
 
     private WebView web;
 
+    /** Waiting for the files chosen for the page's file input. */
+    private ValueCallback<Uri[]> picking;
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -64,6 +69,7 @@ public final class MainActivity extends Activity {
         web.setBackgroundColor(Color.TRANSPARENT);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebViewClient(new Pages());
+        web.setWebChromeClient(new Picker());
         web.addJavascriptInterface(new Calls(), "TansuNative");
         setContentView(web);
         web.loadUrl(HOME);
@@ -99,6 +105,43 @@ public final class MainActivity extends Activity {
         if (web != null) web.destroy();
         web = null;
         super.onDestroy();
+    }
+
+    /** A web view shows no file chooser unless the app opens one. */
+    private final class Picker extends WebChromeClient {
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> chosen, FileChooserParams params) {
+            if (picking != null) picking.onReceiveValue(null);
+            picking = chosen;
+            Intent get = new Intent(Intent.ACTION_GET_CONTENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try {
+                startActivityForResult(get, 1);
+            } catch (ActivityNotFoundException e) {
+                picking.onReceiveValue(null);
+                picking = null;
+            }
+            return true;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (picking == null) return;
+        Uri[] files = null;
+        if (result == RESULT_OK && data != null) {
+            ClipData many = data.getClipData();
+            if (many != null) {
+                files = new Uri[many.getItemCount()];
+                for (int i = 0; i < files.length; i++) files[i] = many.getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                files = new Uri[] {data.getData()};
+            }
+        }
+        picking.onReceiveValue(files);
+        picking = null;
     }
 
     private final class Pages extends WebViewClient {

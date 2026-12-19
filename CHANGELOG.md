@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- **Add file** button on a notebook: pick images and PDFs, on the computer or the phone (on iPhone also from the
+  camera or photo library). They're copied into the notebook's `assets/`.
+
 ## 0.1.1
 
 **Editing**

@@ -41,6 +41,8 @@
     <key>CFBundlePrimaryIcon</key>
     <dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string><string>AppIcon76x76</string><string>AppIcon83.5x83.5</string></array></dict>
   </dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Tansu uses the camera only when you take a photo to add to a notebook.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>Tansu copies your notebooks to and from your own computer over the local network, only when you press Sync.</string>
 </dict>
