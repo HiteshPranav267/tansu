@@ -104,7 +104,7 @@
           {/if}
         </span>
       {/if}
-      <button class="split attach" title="Add images or PDFs to this notebook" onclick={() => picker.click()}>
+      <button class="attach" title="Add images or PDFs to this notebook" onclick={() => picker.click()}>
         <Paperclip size={13} strokeWidth={1.5} /> Add file
       </button>
       <input bind:this={picker} type="file" accept="image/*,application/pdf,.csv,.txt" multiple hidden onchange={addPicked} />
@@ -220,7 +220,8 @@
     gap: 12px;
     margin: 0 0 12px;
   }
-  .split {
+  .split,
+  .attach {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -241,6 +242,10 @@
   }
   .runbar ~ .attach {
     margin-left: 0;
+  }
+  /* A finger needs more than 24px. */
+  :global(html.phone) .attach {
+    height: 34px;
   }
   .split.on {
     color: var(--accent);

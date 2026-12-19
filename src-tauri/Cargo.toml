@@ -1,6 +1,6 @@
 [package]
 name = "tansu"
-version = "0.1.2"
+version = "0.1.3"
 description = "Tansu: a local-first engineering notebook"
 authors = ["Hitesh Pranav Reddy"]
 license = "MIT"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Fixed: the **Add file** button did not show on phones.
+
 ## 0.1.2
 
 - **Add file** button on a notebook: pick images and PDFs, on the computer or the phone (on iPhone also from the
